@@ -12,47 +12,11 @@ import {
   MoreVertical,
 } from 'lucide-react';
 import { useApp } from '../context';
+import { QuoteSparkline } from './QuoteSparkline';
 import { fetchQuotes, fetchSparklines } from '../api';
 import { formatLevel, formatQuotePercent } from '../formatters';
 import { usePrice } from '../hooks/usePrice';
 import type { QuoteData, WatchlistItem } from '../types';
-
-// ---------- MiniSparkline ----------
-function MiniSparkline({ data, positive }: { data: number[]; positive: boolean }) {
-  if (!data.length || data.length < 2) return null;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const h = 24;
-  const w = 60;
-  const pointsArr = data.map((v, i) => ({
-    x: (i / (data.length - 1)) * w,
-    y: h - ((v - min) / range) * h,
-  }));
-  const linePoints = pointsArr.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-  const areaPoints = `0,${h} ${linePoints} ${w},${h}`;
-  const color = positive ? '#26a69a' : '#ef5350';
-
-  return (
-    <svg width={w} height={h} className="shrink-0">
-      <defs>
-        <linearGradient id={`spark-fill-${positive ? 'up' : 'down'}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
-        </linearGradient>
-      </defs>
-      <polygon points={areaPoints} fill={`url(#spark-fill-${positive ? 'up' : 'down'})`} />
-      <polyline
-        points={linePoints}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 // ---------- Mobile detection hook ----------
 function useIsMobile() {
@@ -251,16 +215,18 @@ function WatchlistRow({
               <TrendingDown className="w-3 h-3 text-danger" />
             ))}
         </div>
-        <div className="text-[11px] text-txt-secondary truncate">{item.name}</div>
+        <div className="text-[11px] text-txt-secondary truncate">
+          {quote?.stale ? (locale === 'de' ? 'Gespeichert · ' : 'Cached · ') : ''}{item.name}
+        </div>
       </div>
-      <MiniSparkline data={sparkData} positive={isPositive} />
+      <QuoteSparkline data={sparkData} size="compact" />
       <div key={flash ? `flash-${flashKey}` : undefined} className={`text-right shrink-0 rounded-lg px-1.5 py-0.5 ${flash ? (flash === 'positive' ? 'flash-positive' : 'flash-negative') : ''}`}>
         {quote ? (
           <>
             <div className="text-xs font-mono text-txt-primary font-medium">
               {quote.quoteType === 'INDEX' || item.symbol.startsWith('^')
                 ? formatLevel(quote.regularMarketPrice, locale)
-                : fpSidebar(quote.regularMarketPrice, quote.currency)}
+                : fpSidebar(quote.regularMarketPrice, quote.currency || '')}
             </div>
             <div
               className={`text-[11px] font-mono font-semibold ${
@@ -324,8 +290,6 @@ export default function Sidebar() {
 
   const [quotes, setQuotes] = useState<Record<string, QuoteData>>({});
   const [sparklines, setSparklines] = useState<Record<string, number[]>>({});
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
-  const flashTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   const prevPricesRef = useRef<Record<string, number>>({});
   const [flashSymbols, setFlashSymbols] = useState<Record<string, 'positive' | 'negative'>>({});
   const [flashKey, setFlashKey] = useState(0);
@@ -345,7 +309,24 @@ export default function Sidebar() {
     y: number;
   } | null>(null);
 
-  // Fetch quotes
+  // A slow five-day chart should never block the latest watchlist quote.
+  useEffect(() => {
+    const symbols = watchlist.map(item => item.symbol);
+    if (!symbols.length) { setSparklines({}); return; }
+    let closed = false;
+    async function read() {
+      try {
+        const series = await fetchSparklines(symbols);
+        if (!closed) setSparklines(series);
+      } catch {
+        if (!closed) setSparklines({});
+      }
+    }
+    void read();
+    const timer = setInterval(read, 300_000);
+    return () => { closed = true; clearInterval(timer); };
+  }, [watchlist]);
+
   const isFirstLoadRef = useRef(true);
 
   useEffect(() => {
@@ -353,66 +334,76 @@ export default function Sidebar() {
     // alerts on symbols outside the watchlist are evaluated too.
     const watchSymbols = watchlist.map((w) => w.symbol);
     const symbols = [...new Set([...watchSymbols, ...activeAlerts.map((a) => a.symbol)])];
-    if (!symbols.length) return;
+    let closed = false;
+    let pending = false;
+    let flashTimer: ReturnType<typeof setTimeout> | undefined;
+    setFlashSymbols({});
+    if (!symbols.length) { setQuotes({}); prevPricesRef.current = {}; return; }
 
     async function loadQuotes() {
+      if (pending || closed) return;
+      pending = true;
       try {
-        const [data, sparks] = await Promise.all([
-          fetchQuotes(symbols),
-          fetchSparklines(watchSymbols),
-        ]);
+        const data = await fetchQuotes(symbols);
+        if (closed) return;
         const map: Record<string, QuoteData> = {};
         data.forEach((q) => {
           if (q?.symbol) map[q.symbol] = q;
         });
         setQuotes(map);
-        setSparklines(sparks);
-        checkAlerts(map);
+        // Keep cached prices visible, without treating them as a new price event.
+        const current = Object.fromEntries(Object.entries(map).filter(([, q]) =>
+          !q.stale && Number.isFinite(q.regularMarketPrice)));
+        checkAlerts(current);
 
         // Flash effect
         const newFlashes: Record<string, 'positive' | 'negative'> = {};
         const isFirst = isFirstLoadRef.current;
 
         if (isFirst) {
-          for (const sym of Object.keys(map)) {
-            const change = map[sym]?.regularMarketChange;
-            if (change != null && change !== 0) {
+          for (const sym of Object.keys(current)) {
+            const change = current[sym].regularMarketChange;
+            if (Number.isFinite(change) && change !== 0) {
               newFlashes[sym] = change > 0 ? 'positive' : 'negative';
             }
           }
           isFirstLoadRef.current = false;
         } else {
-          for (const sym of Object.keys(map)) {
+          for (const sym of Object.keys(current)) {
             const prevPrice = prevPricesRef.current[sym];
-            const newPrice = map[sym]?.regularMarketPrice;
+            const newPrice = current[sym].regularMarketPrice;
             if (prevPrice != null && newPrice != null && prevPrice !== newPrice) {
               newFlashes[sym] = newPrice > prevPrice ? 'positive' : 'negative';
             }
           }
         }
 
-        const nextPrices: Record<string, number> = {};
-        for (const [sym, q] of Object.entries(map)) {
-          if (q?.regularMarketPrice != null) nextPrices[sym] = q.regularMarketPrice;
-        }
-        prevPricesRef.current = nextPrices;
+        prevPricesRef.current = Object.fromEntries(Object.entries(current).map(([sym, q]) => [sym, q.regularMarketPrice]));
 
         if (Object.keys(newFlashes).length > 0) {
-          if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
+          clearTimeout(flashTimer);
           setFlashSymbols({});
           requestAnimationFrame(() => {
+            if (closed) return;
             setFlashSymbols(newFlashes);
             setFlashKey((k) => k + 1);
           });
-          flashTimeoutRef.current = setTimeout(() => setFlashSymbols({}), 1100);
+          flashTimer = setTimeout(() => setFlashSymbols({}), 1100);
         }
-      } catch {}
+      } catch {
+        if (!closed) setQuotes(previous => Object.fromEntries(
+          Object.entries(previous).map(([symbol, quote]) => [symbol, { ...quote, stale: true }])));
+      } finally {
+        pending = false;
+      }
     }
 
-    loadQuotes();
-    intervalRef.current = setInterval(loadQuotes, 30000);
+    void loadQuotes();
+    const timer = setInterval(loadQuotes, 30_000);
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      closed = true;
+      clearInterval(timer);
+      clearTimeout(flashTimer);
     };
   }, [watchlist, activeAlerts, checkAlerts]);
 
@@ -431,7 +422,7 @@ export default function Sidebar() {
 
   const handleItemClick = useCallback(
     (symbol: string) => {
-      navigate(`/stock/${symbol}`);
+      navigate('/stock/' + encodeURIComponent(symbol));
       if (isMobile) {
         setSidebarOpen(false);
       }

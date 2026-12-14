@@ -7,6 +7,7 @@ import {
   BarChart3,
   ArrowUpRight,
   ArrowDownRight,
+  Minus,
   SlidersHorizontal,
   PieChart,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useApp } from '../context';
+import { QuoteSparkline } from '../components/QuoteSparkline';
 import {
   fetchQuotes,
   fetchSparklines,
@@ -123,104 +125,10 @@ function getHeatmapColor(pct: number): string {
   return `rgb(${Math.round(200 + t * 39)}, ${Math.round(70 - t * 35)}, ${Math.round(70 - t * 35)})`;
 }
 
-// ─── MiniSparkline ───
-
-function MiniSparkline({ data, positive }: { data: number[]; positive: boolean }) {
-  const reactId = useId();
-  if (!data.length || data.length < 2) return null;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const h = 32;
-  const w = 80;
-  const id = `spark-${reactId}`;
-  const points = data
-    .map((v, i) => {
-      const x = (i / (data.length - 1)) * w;
-      const y = h - ((v - min) / range) * h;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-  const areaPoints = `0,${h} ${points} ${w},${h}`;
-  const color = positive ? '#26a69a' : '#ef5350';
-
-  return (
-    <svg width={w} height={h} className="mt-1">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-        <clipPath id={`${id}-clip`}>
-          <rect x="0" y="0" width={w} height={h} className="animate-draw-clip" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${id}-clip)`}>
-        <polygon points={areaPoints} fill={`url(#${id})`} />
-        <polyline
-          points={points}
-          fill="none"
-          stroke={color}
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-      </g>
-    </svg>
-  );
-}
-
-// ─── BackdropSparkline (full-bleed, sits behind card content) ───
-
-function BackdropSparkline({ data, positive }: { data: number[]; positive: boolean }) {
-  const reactId = useId();
-  if (!data.length || data.length < 2) return null;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const w = 100;
-  const h = 40;
-  const id = `bspark-${reactId}`;
-  const pts = data.map((v, i) => {
-    const x = (i / (data.length - 1)) * w;
-    const y = h - ((v - min) / range) * (h - 3) - 1.5;
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
-  });
-  const line = pts.join(' ');
-  const area = `0,${h} ${line} ${w},${h}`;
-  const color = positive ? '#26a69a' : '#ef5350';
-
-  return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="none"
-      className="absolute inset-x-0 bottom-0 w-full h-12 pointer-events-none opacity-90 transition-opacity duration-300 group-hover:opacity-100"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.20" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={area} fill={`url(#${id})`} />
-      <polyline
-        points={line}
-        fill="none"
-        stroke={color}
-        strokeOpacity="0.5"
-        strokeWidth="1.25"
-        vectorEffect="non-scaling-stroke"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 // ─── Sector Performance Widget ───
 
 function SectorPerformanceWidget({ quotes }: { quotes: QuoteData[] }) {
+  const { locale } = useApp();
   const sectorQuotes = SECTOR_ETFS.map((sym) => quotes.find((q) => q.symbol === sym)).filter(
     (q): q is QuoteData => q != null
   );
@@ -239,13 +147,14 @@ function SectorPerformanceWidget({ quotes }: { quotes: QuoteData[] }) {
         <div className="p-1.5 rounded-lg bg-accent/10">
           <PieChart className="w-5 h-5 text-accent" />
         </div>
-        <h2 className="section-title">Sektor-Performance</h2>
+        <h2 className="section-title">{locale === 'de' ? 'Sektor-Performance' : 'Sector performance'}</h2>
       </div>
       <div className="card p-5">
         <div className="space-y-2.5">
           {sorted.map((q) => {
-            const pct = q.regularMarketChangePercent || 0;
-            const isPositive = pct >= 0;
+            const pct = q.regularMarketChangePercent;
+            const neutral = !Number.isFinite(pct) || pct === 0;
+            const isPositive = pct > 0;
             const barWidth = Math.max((Math.abs(pct) / maxAbs) * 100, 2);
             return (
               <div key={q.symbol} className="flex items-center gap-3 group">
@@ -253,7 +162,7 @@ function SectorPerformanceWidget({ quotes }: { quotes: QuoteData[] }) {
                   {SECTOR_NAMES[q.symbol] || q.symbol}
                 </div>
                 <div className="flex-1 flex items-center">
-                  {isPositive ? (
+                  {neutral ? null : isPositive ? (
                     <div className="flex items-center w-full">
                       <div
                         className="h-6 rounded-md"
@@ -279,8 +188,8 @@ function SectorPerformanceWidget({ quotes }: { quotes: QuoteData[] }) {
                     </div>
                   )}
                 </div>
-                <div className={`w-16 text-right text-xs font-mono font-semibold flex-shrink-0 ${isPositive ? 'text-success' : 'text-danger'}`}>
-                  {formatPercent(pct)}
+                <div className={`w-20 text-right text-xs font-mono font-semibold flex-shrink-0 ${neutral ? 'text-txt-secondary' : isPositive ? 'quote-positive' : 'quote-negative'}`}>
+                  {formatQuotePercent(pct, locale)}
                 </div>
               </div>
             );
@@ -407,10 +316,9 @@ function DashboardHero({
                 <span className="mx-1 text-txt-muted">·</span>
                 <span className="text-danger">▼ {down}</span>
                 <span className="mx-1.5 text-txt-muted">|</span>
-                <span className={tone.text}>{formatPercent(avg)}</span>
+                <span className={tone.text}>{formatQuotePercent(avg, locale)}</span>
               </span>
             </div>
-            <span className="live-dot ml-0.5" title="Live" />
           </div>
         )}
 
@@ -885,7 +793,8 @@ function MarketOverviewSection({
       </div>
       <div className="overview-cards stagger-children">
         {indices.map((idx) => {
-          const isPositive = idx.regularMarketChange >= 0;
+          const neutral = !Number.isFinite(idx.regularMarketChange) || idx.regularMarketChange === 0;
+          const isPositive = idx.regularMarketChange > 0;
           const sparkData = sparklines[idx.symbol] || [];
           return (
             <button
@@ -894,14 +803,14 @@ function MarketOverviewSection({
               className="card relative overflow-hidden p-4 pb-9 cursor-pointer group"
               onClick={() => navigate('/stock/' + encodeURIComponent(idx.symbol))}
             >
-              <BackdropSparkline data={sparkData} positive={isPositive} />
+              <QuoteSparkline data={sparkData} size="backdrop" />
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-[11px] uppercase tracking-wider text-txt-secondary font-semibold truncate">
                     {INDEX_NAMES[idx.symbol] || idx.shortName || idx.symbol}
                   </div>
-                  <div className={`flex items-center justify-center w-6 h-6 rounded-lg shrink-0 transition-colors duration-200 ${isPositive ? 'bg-success/10 group-hover:bg-success/20' : 'bg-danger/10 group-hover:bg-danger/20'}`}>
-                    {isPositive ? (
+                  <div className={`flex items-center justify-center w-6 h-6 rounded-lg shrink-0 transition-colors duration-200 ${neutral ? 'bg-dark-600/30' : isPositive ? 'bg-success/10 group-hover:bg-success/20' : 'bg-danger/10 group-hover:bg-danger/20'}`}>
+                    {neutral ? <Minus className="w-3.5 h-3.5 text-txt-secondary" /> : isPositive ? (
                       <ArrowUpRight className="w-3.5 h-3.5 text-success" />
                     ) : (
                       <ArrowDownRight className="w-3.5 h-3.5 text-danger" />
@@ -912,10 +821,10 @@ function MarketOverviewSection({
                   <Price value={idx.regularMarketPrice} points size={18} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                  <span className={`text-xs font-mono font-semibold px-1.5 py-0.5 rounded-md ${isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+                  <span className={`text-xs font-mono font-semibold px-1.5 py-0.5 rounded-md ${neutral ? 'bg-dark-600/30 text-txt-secondary' : isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
                     {formatQuotePercent(idx.regularMarketChangePercent, locale)}
                   </span>
-                  <span className={`text-[11px] font-mono ${isPositive ? 'text-success/75' : 'text-danger/75'}`}>
+                  <span className={`text-[11px] font-mono ${neutral ? 'text-txt-secondary' : isPositive ? 'quote-positive' : 'quote-negative'}`}>
                     {idx.regularMarketChange > 0 ? '+' : ''}{formatLevel(idx.regularMarketChange, locale)}
                   </span>
                 </div>
@@ -1010,7 +919,7 @@ function TopGainersSection({
                 <div className="text-sm font-mono text-txt-primary font-medium inline-flex justify-end">
                   <Price value={s.price} currency={s.currency} size={13} />
                 </div>
-                <div className="badge-success text-[11px]">{formatPercent(s.changePercent)}</div>
+                <div className="badge-success text-[11px]">{formatQuotePercent(s.changePercent, locale)}</div>
               </div>
             </div>
           ))}
@@ -1102,7 +1011,7 @@ function TopLosersSection({
                 <div className="text-sm font-mono text-txt-primary font-medium inline-flex justify-end">
                   <Price value={s.price} currency={s.currency} size={13} />
                 </div>
-                <div className="badge-danger text-[11px]">{formatPercent(s.changePercent)}</div>
+                <div className="badge-danger text-[11px]">{formatQuotePercent(s.changePercent, locale)}</div>
               </div>
             </div>
           ))}
@@ -1129,7 +1038,6 @@ function WatchlistTableSection({
   locale: 'de' | 'en';
   t: (key: string) => string;
 }) {
-  const { fp } = usePrice();
   const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
   return (
     <div className="animate-slide-up">
@@ -1168,17 +1076,21 @@ function WatchlistTableSection({
             </thead>
             <tbody>
               {(maxItems != null ? watchlistQuotes.slice(0, maxItems) : watchlistQuotes).map((q) => {
-                const isPositive = q.regularMarketChange >= 0;
+                const change = q.regularMarketChangePercent;
+                const neutral = !Number.isFinite(change) || change === 0;
                 const sparkData = sparklines[q.symbol] || [];
                 return (
                   <tr
                     key={q.symbol}
                     className="border-b border-border/5 last:border-0 hover:bg-accent/[0.04] cursor-pointer transition-all duration-200 group"
-                    onClick={() => navigate(`/stock/${q.symbol}`)}
+                    onClick={() => navigate('/stock/' + encodeURIComponent(q.symbol))}
                     onContextMenu={(e) => openContextMenu(e, q.symbol, q.shortName || q.longName)}
                   >
                     <td className="px-5 py-3.5">
-                      <span className="font-mono font-bold text-sm text-accent group-hover:text-accent-light transition-colors">{q.symbol}</span>
+                      <button type="button" className="font-mono font-bold text-sm text-accent group-hover:text-accent-light transition-colors"
+                        onClick={event => { event.stopPropagation(); navigate('/stock/' + encodeURIComponent(q.symbol)); }}>
+                        {q.symbol}
+                      </button>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className="text-sm text-txt-primary truncate max-w-[200px] inline-block">
@@ -1187,13 +1099,13 @@ function WatchlistTableSection({
                     </td>
                     <td className="px-5 py-3.5 hidden md:table-cell">
                       <div className="flex justify-center">
-                        <MiniSparkline data={sparkData} positive={isPositive} />
+                        <QuoteSparkline data={sparkData} />
                       </div>
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <Price
                         value={q.regularMarketPrice}
-                        currency={q.currency}
+                        currency={q.currency || ''}
                         points={q.quoteType === 'INDEX' || q.symbol.startsWith('^')}
                         size={13}
                         className="text-sm font-mono text-txt-primary font-medium whitespace-nowrap"
@@ -1201,13 +1113,13 @@ function WatchlistTableSection({
                       />
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <span className={`text-sm font-mono font-semibold ${isPositive ? 'badge-success' : 'badge-danger'}`}>
+                      <span className={`text-sm font-mono font-semibold ${neutral ? 'text-txt-secondary' : change > 0 ? 'badge-success' : 'badge-danger'}`}>
                         {formatQuotePercent(q.regularMarketChangePercent, locale)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right hidden md:table-cell">
                       <span className="text-sm font-mono text-txt-secondary">
-                        {q.regularMarketVolume ? (q.regularMarketVolume / 1e6).toFixed(1) + 'M' : '\u2014'}
+                        {Number.isFinite(q.regularMarketVolume) ? q.regularMarketVolume.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }) : '—'}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right hidden lg:table-cell">
@@ -1393,7 +1305,7 @@ function PortfolioWidget({
                 className={`text-sm font-mono font-semibold ${snapshot.totalPnl >= 0 ? 'text-success' : 'text-danger'}`}
               >
                 {snapshot.totalPnl >= 0 ? '+' : ''}
-                {fp(snapshot.totalPnl, snapshot.currency)} ({formatPercent(snapshot.totalPnlPercent)})
+                {fp(snapshot.totalPnl, snapshot.currency)} ({formatQuotePercent(snapshot.totalPnlPercent, locale)})
               </div>
             </div>
           </div>
@@ -1455,7 +1367,7 @@ function PortfolioWidget({
                     <div className="text-[10px] text-txt-secondary truncate max-w-[120px]">{m.name}</div>
                   </div>
                   <span className={`shrink-0 ${m.pct >= 0 ? 'badge-success' : 'badge-danger'} text-[11px]`}>
-                    {formatPercent(m.pct)}
+                    {formatQuotePercent(m.pct, locale)}
                   </span>
                 </div>
               ))}

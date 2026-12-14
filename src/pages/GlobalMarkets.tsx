@@ -6,10 +6,12 @@ import {
   TrendingDown,
   ArrowUpRight,
   ArrowDownRight,
+  Minus,
   RefreshCw,
   Clock,
 } from 'lucide-react';
 import { useApp } from '../context';
+import { QuoteSparkline } from '../components/QuoteSparkline';
 import { fetchGlobalMarkets, fetchSparklines } from '../api';
 import type { GlobalMarketIndex } from '../api';
 import { formatLevel, formatQuotePercent } from '../formatters';
@@ -155,37 +157,6 @@ const REGIONS = [
   { key: 'latinAmerica', emoji: '\u{1F30E}', i18nKey: 'globalMarkets.latinAmerica' },
 ];
 
-// ─── MiniSparkline ───
-
-function MiniSparkline({ data, positive }: { data: number[]; positive: boolean }) {
-  if (!data.length || data.length < 2) return null;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const h = 32;
-  const w = 80;
-  const points = data
-    .map((v, i) => {
-      const x = (i / (data.length - 1)) * w;
-      const y = h - ((v - min) / range) * h;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-
-  return (
-    <svg width={w} height={h} className="mt-1">
-      <polyline
-        points={points}
-        fill="none"
-        stroke={positive ? '#26a69a' : '#ef5350'}
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 // ─── GlobalMarkets Page ───
 
 export default function GlobalMarkets() {
@@ -196,42 +167,48 @@ export default function GlobalMarkets() {
   const [sparklines, setSparklines] = useState<Record<string, number[]>>({});
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [outdated, setOutdated] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-
+    let pending = false;
     async function load() {
+      if (pending || cancelled) return;
+      pending = true;
       try {
         const marketsData = await fetchGlobalMarkets();
         if (cancelled) return;
+        const indices = Object.values(marketsData).flat();
+        if (!indices.length) { setOutdated(true); return; }
+        const cached = indices.some(idx => idx.stale);
         setData(marketsData);
+        setOutdated(cached);
+        setLastUpdated(cached ? null : new Date());
+        setLoading(false);
 
-        // Collect all symbols for sparklines
-        const allSymbols = Object.values(marketsData).flat().map((idx) => idx.symbol);
-        if (allSymbols.length > 0) {
-          const sparks = await fetchSparklines(allSymbols);
-          if (!cancelled) {
-            setSparklines(sparks);
-          }
-        }
-
-        if (!cancelled) {
-          setLastUpdated(new Date());
+        // Keep the index list available even when only the chart source fails.
+        try {
+          const sparks = await fetchSparklines(indices.map(idx => idx.symbol));
+          if (!cancelled) setSparklines(sparks);
+        } catch {
+          if (!cancelled) setSparklines({});
         }
       } catch {
-        // silently fail, keep existing data
+        if (!cancelled) setOutdated(true);
       } finally {
+        pending = false;
         if (!cancelled) setLoading(false);
       }
     }
 
-    load();
+    void load();
     const iv = setInterval(load, 60_000);
     return () => {
       cancelled = true;
       clearInterval(iv);
     };
-  }, []);
+  }, [attempt]);
 
   if (loading) {
     return (
@@ -275,6 +252,15 @@ export default function GlobalMarkets() {
         )}
       </div>
 
+      {outdated && (
+        <div role="status" className="card flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+          <span>{locale === 'de' ? 'Aktuelle Indexstände sind nicht verfügbar.' : 'Current index levels are unavailable.'}</span>
+          <button type="button" className="btn-ghost px-3 py-1" onClick={() => setAttempt(n => n + 1)}>
+            {locale === 'de' ? 'Erneut laden' : 'Retry'}
+          </button>
+        </div>
+      )}
+
       {/* Region sections */}
       {REGIONS.map((region) => {
         const indices = data[region.key];
@@ -288,24 +274,26 @@ export default function GlobalMarkets() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 stagger-children">
               {indices.map((idx) => {
-                const isPositive = idx.change >= 0;
+                const neutral = !Number.isFinite(idx.change) || idx.change === 0;
+                const isPositive = (idx.change ?? 0) > 0;
                 const sparkData = sparklines[idx.symbol] || [];
                 const status = getMarketStatus(idx.marketState);
                 const isOpen = status === 'open';
                 const isExtended = status === 'pre' || status === 'post';
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={idx.symbol}
-                    className="card p-4 cursor-pointer group"
-                    onClick={() => navigate(`/stock/${idx.symbol}`)}
+                    className="card p-4 cursor-pointer group text-left"
+                    onClick={() => navigate('/stock/' + encodeURIComponent(idx.symbol))}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-sm font-semibold text-txt-primary truncate">
                           {idx.shortName}
                         </span>
-                        {idx.marketState && (
+                        {!outdated && idx.marketState && (
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${
                               isOpen
@@ -326,8 +314,8 @@ export default function GlobalMarkets() {
                           />
                         )}
                       </div>
-                      <div className={`flex items-center justify-center w-6 h-6 rounded-lg shrink-0 transition-colors duration-200 ${isPositive ? 'bg-success/10 group-hover:bg-success/20' : 'bg-danger/10 group-hover:bg-danger/20'}`}>
-                        {isPositive ? (
+                      <div className={`flex items-center justify-center w-6 h-6 rounded-lg shrink-0 transition-colors duration-200 ${neutral ? 'bg-dark-600/30' : isPositive ? 'bg-success/10 group-hover:bg-success/20' : 'bg-danger/10 group-hover:bg-danger/20'}`}>
+                        {neutral ? <Minus className="w-3.5 h-3.5 text-txt-secondary" /> : isPositive ? (
                           <ArrowUpRight className="w-3.5 h-3.5 text-success" />
                         ) : (
                           <ArrowDownRight className="w-3.5 h-3.5 text-danger" />
@@ -341,21 +329,21 @@ export default function GlobalMarkets() {
 
                     <div className="flex items-center justify-between mt-1">
                       <div className="flex items-center gap-2">
-                        {isPositive ? (
+                        {neutral ? null : isPositive ? (
                           <TrendingUp className="w-3.5 h-3.5 text-success" />
                         ) : (
                           <TrendingDown className="w-3.5 h-3.5 text-danger" />
                         )}
                         <span
                           className={`text-sm font-mono tabular-nums font-medium ${
-                            isPositive ? 'text-success' : 'text-danger'
+                            neutral ? 'text-txt-secondary' : isPositive ? 'text-success' : 'text-danger'
                           }`}
                         >
-                          {isPositive ? '+' : ''}
+                          {!neutral && isPositive ? '+' : ''}
                           {formatLevel(idx.change, locale)} ({formatQuotePercent(idx.changePercent, locale)})
                         </span>
                       </div>
-                      <MiniSparkline data={sparkData} positive={isPositive} />
+                      <QuoteSparkline data={sparkData} />
                     </div>
 
                     <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-border/15">
@@ -375,7 +363,7 @@ export default function GlobalMarkets() {
                         );
                       })()}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

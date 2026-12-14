@@ -161,9 +161,10 @@ export async function fetchIndexConstituents(indexSymbol: string): Promise<Scree
 export interface GlobalMarketIndex {
   symbol: string;
   shortName: string;
-  price: number;
-  change: number;
-  changePercent: number;
+  price?: number;
+  change?: number;
+  changePercent?: number;
+  stale?: boolean;
   currency: string;
   exchange?: string;
   marketState?: string;

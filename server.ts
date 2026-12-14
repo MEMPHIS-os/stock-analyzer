@@ -1061,10 +1061,10 @@ app.get('/api/globalmarkets', async (req, res) => {
         return q ? {
           symbol: q.symbol,
           shortName: INDEX_DISPLAY_NAMES[sym] || q.shortName || q.longName || sym,
-          price: q.regularMarketPrice || 0,
-          change: q.regularMarketChange || 0,
-          changePercent: q.regularMarketChangePercent || 0,
-          currency: q.currency || 'USD',
+          price: q.regularMarketPrice,
+          change: q.regularMarketChange,
+          changePercent: q.regularMarketChangePercent,
+          currency: q.currency || '',
           exchange: q.exchange,
           marketState: q.marketState,
         } : null;
@@ -1076,7 +1076,12 @@ app.get('/api/globalmarkets', async (req, res) => {
   } catch (error: any) {
     console.error('Global markets error:', error.message);
     const stale = getStale('globalmarkets');
-    if (stale) return res.json(stale);
+    if (stale) {
+      const result = Object.entries(stale).map(([region, quotes]) => [
+        region, Array.isArray(quotes) ? quotes.map(quote => ({ ...quote, stale: true })) : [],
+      ]);
+      return res.json(Object.fromEntries(result));
+    }
     res.status(500).json({ error: 'Failed to fetch global markets' });
   }
 });
