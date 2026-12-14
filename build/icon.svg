@@ -1,88 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1254 1254">
+  <title>StockAnalyzer Pro</title>
   <defs>
-    <!-- App tile background: deep navy, subtly lit from the top -->
-    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0%" stop-color="#1c2438"/>
-      <stop offset="55%" stop-color="#121724"/>
-      <stop offset="100%" stop-color="#0a0d14"/>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="627" y1="4" x2="627" y2="1250">
+      <stop stop-color="#293e6a"/>
+      <stop offset=".2" stop-color="#081b4c"/>
+      <stop offset=".62" stop-color="#010829"/>
+      <stop offset="1" stop-color="#041136"/>
     </linearGradient>
-    <!-- Top rim highlight that fades toward the bottom (gives the tile depth) -->
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <!-- Chart line gradient -->
-    <linearGradient id="line" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0%" stop-color="#1e6bff"/>
-      <stop offset="60%" stop-color="#3d8bff"/>
-      <stop offset="100%" stop-color="#7db4ff"/>
-    </linearGradient>
-    <!-- Area fill under the line -->
-    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2e7bff" stop-opacity="0.42"/>
-      <stop offset="100%" stop-color="#2e7bff" stop-opacity="0"/>
-    </linearGradient>
-    <!-- Soft glow halo behind the rising line -->
-    <radialGradient id="halo" cx="0.62" cy="0.34" r="0.55">
-      <stop offset="0%" stop-color="#3d8bff" stop-opacity="0.40"/>
-      <stop offset="100%" stop-color="#3d8bff" stop-opacity="0"/>
+    <radialGradient id="tile" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(918 0 0 830 623 3)">
+      <stop stop-color="#0e2765"/>
+      <stop offset=".38" stop-color="#03144e"/>
+      <stop offset=".77" stop-color="#000932"/>
+      <stop offset="1" stop-color="#010729"/>
     </radialGradient>
-    <!-- Bottom vignette for depth -->
-    <radialGradient id="vignette" cx="0.5" cy="0.46" r="0.75">
-      <stop offset="60%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.35"/>
+    <radialGradient id="fold" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(414 -90 36 159 662 674)">
+      <stop stop-color="#197aff"/>
+      <stop offset=".44" stop-color="#0b68ff"/>
+      <stop offset=".75" stop-color="#0049e2"/>
+      <stop offset="1" stop-color="#002ba8"/>
     </radialGradient>
-    <!-- Glow blur for line + endpoint -->
-    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="5"/>
-    </filter>
-    <clipPath id="tile">
-      <rect width="256" height="256" rx="56"/>
-    </clipPath>
+    <linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="322" y1="604" x2="1009" y2="211">
+      <stop stop-color="#1fa6ff"/>
+      <stop offset=".44" stop-color="#2cbaff"/>
+      <stop offset=".68" stop-color="#40d1fb"/>
+      <stop offset=".9" stop-color="#60f2df"/>
+      <stop offset="1" stop-color="#69ffcb"/>
+    </linearGradient>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="412" y1="858" x2="472" y2="1051">
+      <stop stop-color="#207cff"/>
+      <stop offset=".4" stop-color="#0864ff"/>
+      <stop offset="1" stop-color="#004bff"/>
+    </linearGradient>
   </defs>
 
-  <!-- Tile -->
-  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <path fill="url(#rim)" d="M338 4 H916 C1107 4 1250 147 1250 338 V916 C1250 1107 1107 1250 916 1250 H338 C147 1250 4 1107 4 916 V338 C4 147 147 4 338 4 Z"/>
+  <path fill="url(#tile)" d="M338 10 H916 C1104 10 1244 150 1244 338 V916 C1244 1104 1104 1244 916 1244 H338 C150 1244 10 1104 10 916 V338 C10 150 150 10 338 10 Z"/>
 
-  <g clip-path="url(#tile)">
-    <!-- Glow halo -->
-    <rect width="256" height="256" fill="url(#halo)"/>
-
-    <!-- Volume bars along the bottom (subtle backdrop) -->
-    <g opacity="0.85">
-      <rect x="40"  y="196" width="15" height="26" rx="3" fill="#1f9d83" opacity="0.55"/>
-      <rect x="64"  y="190" width="15" height="32" rx="3" fill="#22a98d" opacity="0.6"/>
-      <rect x="88"  y="200" width="15" height="22" rx="3" fill="#d65a52" opacity="0.5"/>
-      <rect x="112" y="184" width="15" height="38" rx="3" fill="#26b394" opacity="0.7"/>
-      <rect x="136" y="176" width="15" height="46" rx="3" fill="#2bbf9d" opacity="0.78"/>
-      <rect x="160" y="168" width="15" height="54" rx="3" fill="#2fc9a4" opacity="0.86"/>
-      <rect x="184" y="158" width="15" height="64" rx="3" fill="#34d1ab" opacity="0.95"/>
-      <rect x="208" y="150" width="15" height="72" rx="3" fill="#3bd9b2"/>
-    </g>
-
-    <!-- Area under the line -->
-    <path d="M32 178 L74 150 L116 164 L152 112 L192 86 L226 50 L226 222 L32 222 Z" fill="url(#area)"/>
-
-    <!-- Soft glow copy of the line -->
-    <polyline points="32,178 74,150 116,164 152,112 192,86 226,50"
-      fill="none" stroke="#3d8bff" stroke-width="9" stroke-linecap="round"
-      stroke-linejoin="round" opacity="0.55" filter="url(#blur)"/>
-
-    <!-- Main chart line -->
-    <polyline points="32,178 74,150 116,164 152,112 192,86 226,50"
-      fill="none" stroke="url(#line)" stroke-width="9"
-      stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Endpoint marker -->
-    <circle cx="226" cy="50" r="13" fill="#3d8bff" opacity="0.5" filter="url(#blur)"/>
-    <circle cx="226" cy="50" r="9" fill="#2e7bff"/>
-    <circle cx="226" cy="50" r="3.5" fill="#ffffff"/>
-
-    <!-- Bottom vignette -->
-    <rect width="256" height="256" fill="url(#vignette)"/>
-  </g>
-
-  <!-- Inner rim highlight -->
-  <rect x="1.5" y="1.5" width="253" height="253" rx="54.5" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+  <!-- The ends of the S fold over the central ribbon. -->
+  <path fill="url(#fold)" d="M246 608 L383 570 L929 726 C959 735 974 760 974 794 L974 865 L780 860 C638 825 439 778 303 741 Q246 727 246 673 Z"/>
+  <path fill="url(#rise)" d="M282 733 Q246 713 246 673 V576 Q246 538 282 516 L495 386 Q512 376 531 376 H710 Q730 376 744 368 L1059 201 Q1065 198 1063 205 L1015 401 Q1014 408 1007 413 L819 536 Q803 547 786 547 H556 Q541 547 524 557 L295 695 C277 706 270 722 282 733 Z"/>
+  <path fill="url(#base)" d="M931 727 Q975 744 975 791 V878 Q975 913 939 934 L769 1039 Q753 1048 735 1048 H196 C182 1048 178 1036 187 1026 L286 911 Q312 879 346 879 H696 Q713 879 728 872 L934 766 C953 756 955 740 931 727 Z"/>
 </svg>

@@ -3,6 +3,7 @@ import { autoUpdater } from 'electron-updater';
 import path from 'path';
 import { startServer } from '../server';
 
+const appIconPath = path.join(__dirname, '..', 'build', 'icon.ico');
 let mainWindow: BrowserWindow | null = null;
 let httpServer: import('http').Server | null = null;
 let serverPort: number | null = null;
@@ -42,6 +43,7 @@ async function createWindow() {
 
   // Splash screen
   const splashWindow = new BrowserWindow({
+    icon: appIconPath,
     width: 400,
     height: 300,
     frame: false,
@@ -88,6 +90,7 @@ async function createWindow() {
   splashStatus('Marktdaten werden geladen…');
 
   mainWindow = new BrowserWindow({
+    icon: appIconPath,
     width: 1400,
     height: 900,
     minWidth: 1024,
@@ -199,7 +202,7 @@ function registerIpcHandlers() {
     const notification = new Notification({
       title,
       body,
-      icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+      icon: appIconPath,
       silent: false,
     });
     notification.on('click', () => {
@@ -270,7 +273,7 @@ function setupAutoUpdater() {
       const notification = new Notification({
         title: 'Update verfügbar',
         body: `StockAnalyzer v${info.version} wird heruntergeladen...`,
-        icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+        icon: appIconPath,
       });
       notification.show();
     }
@@ -303,7 +306,7 @@ function setupAutoUpdater() {
       const notification = new Notification({
         title: 'Update bereit',
         body: `StockAnalyzer v${info.version} ist bereit zur Installation. Beim nächsten Neustart wird aktualisiert.`,
-        icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+        icon: appIconPath,
       });
       notification.on('click', () => {
         mainWindow?.show();

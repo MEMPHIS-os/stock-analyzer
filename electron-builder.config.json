@@ -9,6 +9,7 @@
   "files": [
     "dist/**/*",
     "dist-electron/**/*",
+    { "from": "build", "to": "build", "filter": ["icon.ico", "icon.svg"] },
     "!dist/win-unpacked",
     "!dist/builder-debug.yml",
     "!dist/*.exe"
@@ -21,7 +22,7 @@
       }
     ],
     "icon": "build/icon.ico",
-    "signAndEditExecutable": false
+    "signAndEditExecutable": true
   },
   "nsis": {
     "oneClick": true,

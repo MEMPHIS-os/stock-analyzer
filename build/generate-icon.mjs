@@ -14,8 +14,8 @@ const svgBuffer = readFileSync(svgPath);
 await sharp(svgBuffer).resize(256, 256).png().toFile(pngPath);
 console.log('Generated icon.png (256x256)');
 
-// Generate multiple sizes for ICO
-const sizes = [16, 32, 48, 64, 128, 256];
+// Include intermediate sizes for Windows display scaling.
+const sizes = [16, 20, 24, 28, 32, 40, 48, 64, 96, 128, 256];
 const pngBuffers = await Promise.all(
   sizes.map(size => sharp(svgBuffer).resize(size, size).png().toBuffer())
 );

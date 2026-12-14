@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  BarChart3,
   LayoutDashboard,
   GitCompareArrows,
   PanelLeftOpen,
@@ -23,6 +22,7 @@ import {
   Newspaper,
   CalendarClock,
 } from 'lucide-react';
+import appIcon from '../../build/icon.svg';
 import SearchBar from './SearchBar';
 import { useApp } from '../context';
 
@@ -108,9 +108,9 @@ export default function Header() {
         )}
       </button>
 
-      <Link to="/" className="flex items-center gap-2 shrink-0 group">
+      <Link to="/" aria-label="StockAnalyzer" className="flex items-center gap-2 shrink-0 group">
         <div className="relative">
-          <BarChart3 className="w-5 h-5 md:w-6 md:h-6 text-accent transition-transform duration-200 group-hover:scale-110" />
+          <img src={appIcon} alt="" className="w-5 h-5 md:w-6 md:h-6 transition-transform duration-200 group-hover:scale-110" />
           <div className="absolute inset-0 blur-lg bg-accent/20 rounded-full scale-150 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         </div>
         <span className="font-bold text-base md:text-lg hidden sm:block text-gradient-warm">
