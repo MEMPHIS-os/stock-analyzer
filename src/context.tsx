@@ -12,6 +12,8 @@ const THEME_KEY = 'stockanalyzer_theme';
 const LOCALE_KEY = 'stockanalyzer_locale';
 const DISPLAY_CURRENCY_KEY = 'stockanalyzer_displaycurrency';
 const SPLIT_FLAP_KEY = 'stockanalyzer_splitflap';
+const FLAP_SPEED_KEY = 'stockanalyzer_flap_speed';
+export type FlapSpeed = 'still' | 'fast' | 'classic';
 const ACCENT_KEY = 'stockanalyzer_accent';
 const GLASS_KEY = 'stockanalyzer_glass';
 
@@ -109,6 +111,8 @@ interface AppState {
   // Split-flap (Solari) display style
   splitFlapEnabled: boolean;
   toggleSplitFlap: () => void;
+  flapSpeed: FlapSpeed;
+  setFlapSpeed: (next: FlapSpeed) => void;
   // Accent color theme
   accent: AccentColor;
   setAccent: (accent: AccentColor) => void;
@@ -168,6 +172,14 @@ function loadSplitFlap(): boolean {
   return false;
 }
 
+function loadFlapSpeed(): FlapSpeed {
+  try {
+    const speed = localStorage.getItem(FLAP_SPEED_KEY);
+    if (speed === 'still' || speed === 'fast') return speed;
+  } catch { /* use the default speed */ }
+  return 'classic';
+}
+
 function loadAccent(): AccentColor {
   try {
     const stored = localStorage.getItem(ACCENT_KEY);
@@ -204,6 +216,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   fxRatesRef.current = fxRates;
   const fxPendingRef = useRef<Set<string>>(new Set());
   const [splitFlapEnabled, setSplitFlapEnabled] = useState<boolean>(loadSplitFlap);
+  const [flapSpeed, setFlapSpeed] = useState<FlapSpeed>(loadFlapSpeed);
   const [accent, setAccentState] = useState<AccentColor>(loadAccent);
   const [glassLevel, setGlassLevelState] = useState<GlassLevel>(loadGlassLevel);
 
@@ -312,13 +325,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const toggleSplitFlap = useCallback(() => {
-    setSplitFlapEnabled((prev) => {
-      const next = !prev;
-      localStorage.setItem(SPLIT_FLAP_KEY, String(next));
-      return next;
-    });
-  }, []);
+  const toggleSplitFlap = useCallback(() => setSplitFlapEnabled(prev => !prev), []);
+
+  useEffect(() => {
+    document.documentElement.dataset.flapSpeed = flapSpeed;
+    try {
+      localStorage.setItem(FLAP_SPEED_KEY, flapSpeed);
+      localStorage.setItem(SPLIT_FLAP_KEY, String(splitFlapEnabled));
+    } catch { /* Keep the display usable when preferences cannot be saved. */ }
+  }, [flapSpeed, splitFlapEnabled]);
 
   const convertPrice = useCallback(
     (price: number, nativeCurrency: string): { value: number; currency: string; converted: boolean } => {
@@ -474,6 +489,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         exchangeRate,
         splitFlapEnabled,
         toggleSplitFlap,
+        flapSpeed,
+        setFlapSpeed,
         accent,
         setAccent,
         glassLevel,

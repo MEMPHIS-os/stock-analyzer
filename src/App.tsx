@@ -137,7 +137,9 @@ function AppShell() {
     if (!el) return;
     function handleScroll() {
       const scrollTop = el!.scrollTop;
-      setTickerHidden(scrollTop > 40);
+      // Hysteresis is wider than the 36 px tape. Otherwise a short page
+      // can alternate between showing and hiding the tape at the bottom.
+      setTickerHidden(wasHidden => scrollTop > (wasHidden ? 8 : 56));
       setShowScrollTop(scrollTop > 300);
     }
     el.addEventListener('scroll', handleScroll, { passive: true });

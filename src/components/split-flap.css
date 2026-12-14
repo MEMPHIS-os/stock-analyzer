@@ -59,7 +59,7 @@
   .sf-turn { display: contents; }
   .sf-turn::before, .sf-turn::after, .sf-under {
     backface-visibility: hidden;
-    animation-duration: var(--flip-time, 320ms);
+    animation-duration: var(--board-speed, var(--flip-time, 320ms));
     animation-fill-mode: both;
     pointer-events: none;
   }
@@ -83,6 +83,8 @@
     animation-timing-function: cubic-bezier(.12,.72,.24,1);
   }
 }
+[data-flap-speed="fast"] .split-flap { --board-speed: 175ms; }
+[data-flap-speed="still"] .sf-turn { display: none; }
 @keyframes sf-cover {
   0% { visibility: visible; }
   50%, 100% { visibility: hidden; }

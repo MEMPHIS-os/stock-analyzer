@@ -64,7 +64,7 @@ export default function TickerBand({ items, hidden = false }: TickerBandProps) {
     if (!overflow || paused || reduced || hidden) return;
     const id = window.setInterval(() => {
       const el = lane.current;
-      if (!el || document.hidden || el.parentElement?.matches(':hover, :focus-within')) return;
+      if (!el || document.hidden || el.matches(':hover, :focus-within')) return;
       advance(el, true, true);
     }, 5000);
     return () => window.clearInterval(id);

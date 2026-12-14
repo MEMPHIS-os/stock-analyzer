@@ -18,16 +18,16 @@ interface NavItem {
 export default function MobileNav() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { setSidebarOpen, sidebarOpen } = useApp();
+  const { setSidebarOpen, sidebarOpen, t, locale } = useApp();
 
   const navItems: NavItem[] = [
-    { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/funds', label: 'Fonds', icon: PiggyBank },
-    { path: '/screener', label: 'Screener', icon: SlidersHorizontal },
-    { path: '/portfolio', label: 'Portfolio', icon: Briefcase },
+    { path: '/', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { path: '/funds', label: t('nav.funds'), icon: PiggyBank },
+    { path: '/screener', label: t('nav.screener'), icon: SlidersHorizontal },
+    { path: '/portfolio', label: t('nav.portfolio'), icon: Briefcase },
     {
       path: '__sidebar__',
-      label: 'More',
+      label: locale === 'de' ? 'Mehr' : 'More',
       icon: Menu,
       action: () => setSidebarOpen(!sidebarOpen),
     },
@@ -53,6 +53,8 @@ export default function MobileNav() {
         return (
           <button
             key={item.path}
+            aria-current={isActive ? 'page' : undefined}
+            aria-expanded={item.action ? sidebarOpen : undefined}
             onClick={() => {
               if (item.action) {
                 item.action();

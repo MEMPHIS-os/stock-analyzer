@@ -41,6 +41,8 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
     toggleDisplayCurrency,
     splitFlapEnabled,
     toggleSplitFlap,
+    flapSpeed,
+    setFlapSpeed,
     accent,
     setAccent,
     glassLevel,
@@ -52,6 +54,7 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [previewValue, setPreviewValue] = useState(999.98);
+  const [systemStill, setSystemStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // Show a carry across the thousands separator in the selected locale.
   useEffect(() => {
@@ -61,7 +64,8 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
     let timer: number | undefined;
     function update() {
       window.clearInterval(timer);
-      if (!motion.matches && !document.hidden) {
+      setSystemStill(motion.matches);
+      if (!motion.matches && !document.hidden && flapSpeed !== 'still') {
         timer = window.setInterval(() => {
           i = (i + 1) % samples.length;
           setPreviewValue(samples[i]);
@@ -76,7 +80,7 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
       motion.removeEventListener('change', update);
       document.removeEventListener('visibilitychange', update);
     };
-  }, []);
+  }, [flapSpeed]);
 
   useEffect(() => {
     window.electronAPI?.getAppVersion().then(setAppVersion).catch(() => {});
@@ -345,8 +349,8 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
                 </span>
                 <span className="text-[11px] text-txt-muted leading-snug">
                   {de
-                    ? 'Nur geänderte Ziffern im Ticker und im Detailkurs klappen um.'
-                    : 'Only changed digits turn on the ticker and the detail price.'}
+                    ? 'Klappziffern für den Ticker und den großen Detailkurs.'
+                    : 'Split-flap digits on the ticker and the large detail price.'}
                 </span>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">
@@ -364,7 +368,28 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
                 </span>
               </div>
             </button>
-            <button type="button" className="mt-2 text-xs font-medium text-txt-primary underline underline-offset-4"
+            <fieldset className="mt-3">
+              <legend className="text-xs font-medium text-txt-secondary">
+                {de ? 'Ziffernwechsel · auch im Parkett' : 'Digit motion · also on the Floor'}
+              </legend>
+              <div className="grid grid-cols-3 gap-1 mt-2">
+                {(['still', 'fast', 'classic'] as const).map(speed => (
+                  <button type="button" key={speed}
+                    aria-pressed={flapSpeed === speed}
+                    onClick={() => setFlapSpeed(speed)}
+                    className={`rounded-lg border py-2 text-xs font-semibold ${flapSpeed === speed
+                      ? 'bg-accent/15 border-accent/50 text-txt-primary'
+                      : 'border-border/30 text-txt-secondary hover:bg-dark-600/30'}`}>
+                    {speed === 'still' ? de ? 'Ohne Animation' : 'Still'
+                      : speed === 'fast' ? de ? 'Schnell' : 'Fast' : de ? 'Klassisch' : 'Classic'}
+                  </button>
+                ))}
+              </div>
+              {systemStill && <p className="text-xs text-txt-secondary mt-2">
+                {de ? 'Die Systemeinstellung für reduzierte Bewegung hält die Ziffern ruhig.' : 'Your system setting for reduced motion keeps digits still.'}
+              </p>}
+            </fieldset>
+            <button type="button" className="mt-3 text-xs font-medium text-txt-primary underline underline-offset-4"
               onClick={() => { onClose(); navigate('/kurstafel'); }}>
               {de ? 'Kurstafel öffnen · Parkett, Fokus und Journal' : 'Open price board · Floor, Focus and Journal'}
             </button>

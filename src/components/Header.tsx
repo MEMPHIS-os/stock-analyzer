@@ -41,8 +41,18 @@ export default function Header() {
         setMoreOpen(false);
       }
     }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMoreOpen(false);
+        moreRef.current?.querySelector('button')?.focus();
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, [moreOpen]);
 
   const primaryNav = [
@@ -151,6 +161,7 @@ export default function Header() {
         {/* "Mehr" dropdown */}
         <div className="relative" ref={moreRef}>
           <button
+            aria-expanded={moreOpen}
             onClick={() => setMoreOpen((prev) => !prev)}
             className={`relative flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 ${
               moreIsActive
