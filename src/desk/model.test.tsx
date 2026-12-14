@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DeskView } from './DeskView';
 import type { Selection } from './model';
-import { asMode, axisDate, breadth, dayPosition, deskModes, instrument, lineGeometry, visibleRows } from './model';
+import { asMode, axisDate, breadth, candleGeometry, dayPosition, deskModes, instrument, lineGeometry, visibleRows } from './model';
 import type { QuoteData } from '../types';
 
 const selection: Selection = { mode: 'parkett', group: 'all', order: 'default', symbol: 'ABC', query: '', range: '1d' };
@@ -14,8 +14,8 @@ const base: QuoteData = {
 };
 const abc = instrument(base, true, [122, 125, 124.5]);
 const dax = instrument({ ...base, symbol: '^GDAXI', regularMarketChangePercent: -1 }, false);
-const flat = instrument({ ...base, symbol: 'F', regularMarketChangePercent: 0 }, true);
-const missing = instrument({ ...base, symbol: 'N', regularMarketChangePercent: NaN }, true);
+const flat = instrument({ ...base, symbol: 'F', shortName: 'Flat plc', regularMarketChangePercent: 0 }, true);
+const missing = instrument({ ...base, symbol: 'N', shortName: 'No data', regularMarketChangePercent: NaN }, true);
 const rows = [abc, missing, dax, flat];
 
 describe('market desk', () => {
@@ -61,12 +61,28 @@ describe('market desk', () => {
     expect(asMode('obsolete')).toBe('parkett');
   });
 
+  it('plots high and low wicks and falls back to a line for partial OHLC data', () => {
+    const bars = [
+      { date: 1, open: 100, close: 110, low: 90, high: 115, volume: 420 },
+      { date: 2, open: 110, close: 101, low: 75, high: 220, volume: 440 },
+    ];
+    const shape = candleGeometry(bars)!;
+    expect(shape.top).toBeGreaterThan(220);
+    expect(shape.bottom).toBeLessThan(75);
+    expect(shape.points.map(p => p.direction)).toEqual([1, -1]);
+    expect(shape.points[1].wickTop).toBeLessThan(shape.points[1].start);
+    expect(shape.points[1].wickBottom).toBeGreaterThan(shape.points[1].y);
+    expect(candleGeometry([bars[0], { ...bars[1], high: undefined }])).toBeNull();
+    expect(candleGeometry([bars[0], { ...bars[1], low: 102 }])).toBeNull();
+    expect(candleGeometry([bars[0]])).toBeNull();
+  });
+
   for (const mode of deskModes) {
     for (const locale of ['de', 'en'] as const) {
       it('renders ' + mode + ' in ' + locale + ' with accessible prices and a usable chart', () => {
         const html = renderToStaticMarkup(
           <DeskView rows={rows} list={rows} current={abc} selection={{ ...selection, mode }}
-            history={[{ date: 1, close: 124, volume: 420 }, { date: 2, close: 124.5, volume: 440 }]}
+            history={[{ date: 1, open: 123, high: 126, low: 122, close: 124, volume: 420 }, { date: 2, open: 124, high: 125, low: 123, close: 124.5, volume: 440 }]}
             busy={false} time="13:02" locale={locale} warning=""
             refresh={() => {}} open={() => {}} update={() => {}} />
         );
@@ -75,6 +91,7 @@ describe('market desk', () => {
         expect(html.includes('split-flap-tone-accent')).toBe(mode === 'parkett');
         expect(html.includes('md-balance')).toBe(mode === 'journal');
         expect(html.includes('md-volume')).toBe(mode === 'fokus');
+        expect(html.includes('md-candle')).toBe(mode === 'fokus');
         expect(html).not.toMatch(/NaN|Infinity|undefined/);
       });
     }

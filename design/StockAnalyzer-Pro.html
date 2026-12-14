@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>StockAnalyzer Pro · Parkett, Fokus, Journal</title>
 <style>
+/* BEGIN desk styles */
 /* One full-height glyph per face. The two leaves clip that same geometry,
    including for odd tile heights and non-integral Windows display scales. */
 .split-flap {
@@ -67,7 +68,7 @@
   .sf-turn { display: contents; }
   .sf-turn::before, .sf-turn::after, .sf-under {
     backface-visibility: hidden;
-    animation-duration: var(--flip-time, 320ms);
+    animation-duration: var(--board-speed, var(--flip-time, 320ms));
     animation-fill-mode: both;
     pointer-events: none;
   }
@@ -91,6 +92,8 @@
     animation-timing-function: cubic-bezier(.12,.72,.24,1);
   }
 }
+[data-flap-speed="fast"] .split-flap { --board-speed: 175ms; }
+[data-flap-speed="still"] .sf-turn { display: none; }
 @keyframes sf-cover {
   0% { visibility: visible; }
   50%, 100% { visibility: hidden; }
@@ -122,6 +125,7 @@
   --dim: #939b9e;
   --mark: #f5bf69;
   --stamp: #211a10;
+  --accent-ink: var(--mark);
   --gain: #69d6a8;
   --loss: #ff9186;
   --pick: #342d21;
@@ -466,8 +470,8 @@
   transform: translateX(var(--shift)); font-size: 11px; padding: 5px 8px; max-width: 100%; width: max-content;
   border-radius: 5px; font-weight: 600; box-shadow: 0 2px 6px #0001;
 }
-.md-volume { display: flex; align-items: flex-end; gap: 1px; height: 46px; margin: 9px var(--axis) 0 0; }
-.md-volume span { flex: 1 1 0; background: currentColor; opacity: .46; }
+.md-volume { display: flex; align-items: flex-end; gap: 0; height: 46px; margin: 9px var(--axis) 0 0; }
+.md-volume span { flex: 1 1 0; transform: scaleX(.77); background: currentColor; opacity: .46; }
 .md-day {
   padding-top: 19px;
   margin-top: 22px;
@@ -516,7 +520,9 @@
 .md-fokus .md-feature { box-shadow: 0 12px 40px #02091633; background: linear-gradient(125deg, #152940, var(--surface) 65%); }
 .md-fokus .md-numbers { margin-top: 18px; }
 .md-fokus .md-plot { height: clamp(210px, 37cqi, 365px); }
-.md-fokus .md-graph { filter: drop-shadow(0 3px 7px #3fa6ff22); }
+.md-fokus .md-graph:not(:has(.md-candle)) { filter: drop-shadow(0 3px 7px #3fa6ff22); }
+.md-fokus .md-range .md-chart-style button { min-width: 34px; }
+.md-fokus .md-plot.md-reading .md-readout { white-space: pre-wrap; text-align: center; }
 .md-fokus .md-range button { min-width: 45px; }
 .md-fokus .md-day { margin-top: 21px; }
 .md-fokus .md-list h2 { font-size: 20px; }
@@ -598,7 +604,7 @@
   .md-tools { flex-wrap: wrap; gap: 7px; padding-block: 9px 13px; }
   .md-filters { width: 100%; justify-content: flex-start; }
   .md-find { flex: 1; }
-  .md-desk .md-line { grid-template-columns: minmax(0, 1fr) 129px 74px; gap: 7px; padding-inline: 12px; }
+  .md-desk .md-line { grid-template-columns: minmax(0, 1fr) 129px 78px; gap: 7px; padding-inline: 12px; }
   .md-listed-price .split-flap { font-size: min(20px, calc(122px / var(--face-width))); }
   .md-listed-price { align-items: flex-end; flex-direction: column; gap: 3px; }
   .md-listed-price small { width: auto; font-size: 10px; line-height: 1; }
@@ -625,7 +631,8 @@
 }
 @container feature (max-width: 285px) {
   .md-range .md-kicker, .md-xaxis span:nth-child(2) { display: none; }
-  .md-range { justify-content: flex-end; }
+  .md-range { justify-content: flex-end; flex-wrap: wrap; }
+  .md-chart-style { margin-right: auto; }
   .md-stats { grid-template-columns: 1fr 1fr; }
   .md-stats div:nth-child(2) { text-align: right; }
   .md-stats div:last-child { display: none; }
@@ -717,6 +724,35 @@
 .market-desk-page .md-brand::before {
   content: ""; height: 19px; width: 4px; background: var(--mark); border-radius: 2px;
 }
+
+/* Short laptop displays keep the quote, chart and timeframe in the same view. */
+@media (max-height: 880px) {
+  @container desk (min-width: 866px) {
+    .md-mast { min-height: 62px; }
+    .md-edition { min-height: 45px; }
+    .md-journal .md-edition { padding-block: 13px; }
+    .md-journal .md-edition h1 { font-size: 44px; }
+    .md-desk .md-index { padding-block: 11px; gap: 5px 8px; }
+    .md-desk .md-grid { gap: 14px; }
+    .md-parkett .md-grid { margin-top: 14px; }
+    .md-list-top { padding-top: 14px; }
+    .md-list-top h2 { font-size: 22px; }
+    .md-list .md-tools { padding-block: 10px 12px; }
+    .md-parkett .md-row, .md-fokus .md-row { min-height: 52px; padding-block: 6px; }
+    .md-parkett .md-scroll { max-height: clamp(264px, 44vh, 384px); }
+    .md-fokus .md-scroll { max-height: clamp(300px, 49vh, 430px); }
+    .md-feature { padding-block: 17px; }
+    .md-feature .md-numbers { margin-top: 13px; gap: 8px 18px; }
+    .md-feature .md-range { margin-block: 14px 17px; }
+    .md-parkett .md-plot { height: clamp(130px, 19.5vh, 172px); }
+    .md-fokus .md-plot { height: clamp(170px, 27vh, 245px); }
+    .md-feature .md-day { padding-top: 13px; margin-top: 15px; }
+    .md-feature .md-stats { margin-top: 12px !important; }
+    .md-feature .md-volume { height: 35px; }
+    .md-foot { padding-block: 13px; }
+  }
+}
+/* END desk styles */
 html { background:#111314; }
 body { margin:0; min-height:100vh; background:#111314; }
 body[data-mode=fokus] { background:#0b1220; }
@@ -748,329 +784,580 @@ body[data-mode=fokus] #detail button { background:#70dcff; color:#06253c; }
 <noscript>Bitte JavaScript aktivieren, um die drei Ansichten zu vergleichen.</noscript>
 <script>
 "use strict";
-
+/* BEGIN desk modules */
 const deskModes = ['parkett', 'fokus', 'journal'];
-
-
-
 const benchmarks = {
-  '^GDAXI': ['DAX', 'DAX 40', 'Frankfurt'],
-  '^GSPC': ['S&P 500', 'S&P 500', 'New York'],
-  '^IXIC': ['Nasdaq', 'Nasdaq Composite', 'New York'],
-  '^N225': ['Nikkei', 'Nikkei 225', 'Tokio'],
+    '^GDAXI': ['DAX', 'DAX 40', 'Frankfurt'],
+    '^GSPC': ['S&P 500', 'S&P 500', 'New York'],
+    '^IXIC': ['Nasdaq', 'Nasdaq Composite', 'New York'],
+    '^N225': ['Nikkei', 'Nikkei 225', 'Tokio'],
 };
-
 const level = (value) => Number.isFinite(value) ? value : Number.NaN;
-
 function instrument(q, watched, series = []) {
-  const index = benchmarks[q.symbol];
-  const points = q.quoteType === 'INDEX' || q.symbol.startsWith('^');
-  const pence = !points && (q.currency === 'GBp' || q.currency === 'GBX');
-  const divisor = pence ? 100 : 1;
-  return {
-    symbol: q.symbol,
-    ticker: index?.[0] ?? q.symbol,
-    name: index?.[1] || q.shortName || q.longName || q.symbol,
-    venue: index?.[2] || q.exchange || '',
-    points, watched,
-    unit: points ? '' : pence ? 'GBP' : q.currency || '',
-    last: level(q.regularMarketPrice) / divisor,
-    change: level(q.regularMarketChange) / divisor,
-    pct: level(q.regularMarketChangePercent),
-    open: level(q.regularMarketOpen) / divisor,
-    low: level(q.regularMarketDayLow) / divisor,
-    high: level(q.regularMarketDayHigh) / divisor,
-    previous: level(q.regularMarketPreviousClose) / divisor,
-    volume: level(q.regularMarketVolume),
-    spark: series.filter(Number.isFinite).map(v => v / divisor),
-  };
+    const index = benchmarks[q.symbol];
+    const points = q.quoteType === 'INDEX' || q.symbol.startsWith('^');
+    const pence = !points && (q.currency === 'GBp' || q.currency === 'GBX');
+    const divisor = pence ? 100 : 1;
+    return {
+        symbol: q.symbol,
+        ticker: index?.[0] ?? q.symbol,
+        name: index?.[1] || q.shortName || q.longName || q.symbol,
+        venue: index?.[2] || q.exchange || '',
+        points, watched,
+        unit: points ? '' : pence ? 'GBP' : q.currency || '',
+        last: level(q.regularMarketPrice) / divisor,
+        change: level(q.regularMarketChange) / divisor,
+        pct: level(q.regularMarketChangePercent),
+        open: level(q.regularMarketOpen) / divisor,
+        low: level(q.regularMarketDayLow) / divisor,
+        high: level(q.regularMarketDayHigh) / divisor,
+        previous: level(q.regularMarketPreviousClose) / divisor,
+        volume: level(q.regularMarketVolume),
+        spark: series.filter(Number.isFinite).map(v => v / divisor),
+    };
 }
-
 function asMode(value) {
-  return deskModes.find(mode => mode === value) ?? 'parkett';
+    return deskModes.find(mode => mode === value) ?? 'parkett';
 }
-
 function visibleRows(rows, selection) {
-  const { query, group, order } = selection;
-  const needle = query.trim().toLowerCase();
-  const result = rows.filter(row => {
-    if (group === 'index' && !row.points) return false;
-    if (group === 'watch' && !row.watched) return false;
-    return !needle || [row.ticker, row.name, row.symbol, row.venue].some(s => s.toLowerCase().includes(needle));
-  });
-  if (order === 'name') return result.sort((a, b) => a.ticker.localeCompare(b.ticker));
-  if (order === 'default') return result;
-  return result.sort((a, b) => {
-    if (!Number.isFinite(a.pct)) return Number.isFinite(b.pct) ? 1 : 0;
-    if (!Number.isFinite(b.pct)) return -1;
-    return order === 'gainers' ? b.pct - a.pct : a.pct - b.pct;
-  });
+    const { query, group, order } = selection;
+    const needle = query.trim().toLowerCase();
+    const result = rows.filter(row => {
+        if (group === 'index' && !row.points)
+            return false;
+        if (group === 'watch' && !row.watched)
+            return false;
+        return !needle || [row.ticker, row.name, row.symbol, row.venue].some(s => s.toLowerCase().includes(needle));
+    });
+    if (order === 'name')
+        return result.sort((a, b) => a.ticker.localeCompare(b.ticker));
+    if (order === 'default')
+        return result;
+    return result.sort((a, b) => {
+        if (!Number.isFinite(a.pct))
+            return Number.isFinite(b.pct) ? 1 : 0;
+        if (!Number.isFinite(b.pct))
+            return -1;
+        return order === 'gainers' ? b.pct - a.pct : a.pct - b.pct;
+    });
 }
-
 /** Prices and chart scales use one native unit per instrument. Missing prices
  * never become zero and a flat series sits at the vertical centre. */
 function lineGeometry(values) {
-  if (values.length < 2 || !values.every(Number.isFinite)) return null;
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const pad = (hi - lo) * .1 || Math.max(Math.abs(hi) * .002, .01);
-  const bottom = lo - pad;
-  const top = hi + pad;
-  const points = values.map((value, i) => ({
-    x: Math.round(i * 10000 / (values.length - 1)) / 100,
-    y: Math.round((top - value) * 10000 / (top - bottom)) / 100,
-  }));
-  const path = 'M' + points.map(p => p.x + ' ' + p.y).join(' L');
-  return { path, points, bottom, top };
+    if (values.length < 2 || !values.every(Number.isFinite))
+        return null;
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    const pad = (hi - lo) * .1 || Math.max(Math.abs(hi) * .002, .01);
+    const bottom = lo - pad;
+    const top = hi + pad;
+    const points = values.map((value, i) => ({
+        x: Math.round(i * 10000 / (values.length - 1)) / 100,
+        y: Math.round((top - value) * 10000 / (top - bottom)) / 100,
+    }));
+    const path = 'M' + points.map(p => p.x + ' ' + p.y).join(' L');
+    return { path, points, bottom, top };
 }
-
 function breadth(rows) {
-  const rising = rows.filter(q => q.pct > 0 && Number.isFinite(q.pct)).length;
-  const falling = rows.filter(q => q.pct < 0 && Number.isFinite(q.pct)).length;
-  const flat = rows.filter(q => q.pct === 0).length;
-  return { rising, falling, flat, total: rising + falling + flat };
+    const rising = rows.filter(q => q.pct > 0 && Number.isFinite(q.pct)).length;
+    const falling = rows.filter(q => q.pct < 0 && Number.isFinite(q.pct)).length;
+    const flat = rows.filter(q => q.pct === 0).length;
+    return { rising, falling, flat, total: rising + falling + flat };
 }
-
 function dayPosition(row) {
-  const { last, low, high } = row;
-  if (![last, low, high].every(Number.isFinite) || high < low) return null;
-  return high === low ? 50 : Math.min(100, Math.max(0, 100 * (last - low) / (high - low)));
+    const { last, low, high } = row;
+    if (![last, low, high].every(Number.isFinite) || high < low)
+        return null;
+    return high === low ? 50 : Math.min(100, Math.max(0, 100 * (last - low) / (high - low)));
 }
-
 function axisDate(date, range, locale, full = false) {
-  const seconds = typeof date === 'number';
-  const instant = seconds ? new Date(date * 1000) : new Date(date + 'T00:00:00');
-  if (Number.isNaN(instant.getTime())) return '—';
-  const withTime = seconds && (range === '1d' || full);
-  const withDate = full || range !== '1d' || !seconds;
-  return instant.toLocaleString(locale === 'de' ? 'de-DE' : 'en-GB', {
-    day: withDate ? '2-digit' : undefined,
-    month: withDate ? 'short' : undefined,
-    year: full && range === '1y' ? 'numeric' : undefined,
-    hour: withTime ? '2-digit' : undefined,
-    minute: withTime ? '2-digit' : undefined,
-  });
+    const seconds = typeof date === 'number';
+    const instant = seconds ? new Date(date * 1000) : new Date(date + 'T00:00:00');
+    if (Number.isNaN(instant.getTime()))
+        return '—';
+    const withTime = seconds && (range === '1d' || full);
+    const withDate = full || range !== '1d' || !seconds;
+    return instant.toLocaleString(locale === 'de' ? 'de-DE' : 'en-GB', {
+        day: withDate ? '2-digit' : undefined,
+        month: withDate ? 'short' : undefined,
+        year: full && range === '1y' ? 'numeric' : undefined,
+        hour: withTime ? '2-digit' : undefined,
+        minute: withTime ? '2-digit' : undefined,
+    });
+}
+/** A chart with missing OHLC data stays a close-only line. Do not invent
+ * candles from the last price. The vertical scale includes every wick. */
+function candleGeometry(bars) {
+    if (bars.length < 2)
+        return null;
+    const valid = bars.every(b => {
+        const { open, high, low, close } = b;
+        return open != null && high != null && low != null && [open, high, low, close].every(Number.isFinite)
+            && low <= Math.min(open, close) && high >= Math.max(open, close);
+    });
+    if (!valid)
+        return null;
+    const lo = Math.min(...bars.map(b => b.low));
+    const hi = Math.max(...bars.map(b => b.high));
+    const pad = (hi - lo) * .075 || Math.max(Math.abs(hi) * .002, .01);
+    const bottom = lo - pad;
+    const top = hi + pad;
+    const y = (v) => 100 * (top - v) / (top - bottom);
+    const width = Math.min(3.5, 68 / bars.length);
+    const points = bars.map((b, i) => ({
+        x: (i + .5) * 100 / bars.length, y: y(b.close), start: y(b.open),
+        wickTop: y(b.high), wickBottom: y(b.low), direction: Math.sign(b.close - b.open),
+    }));
+    return { top, bottom, points, width };
 }
 
+// Cache Intl.NumberFormat instances for performance
+const _fmtCache = new Map();
+function getCurrencyFormatter(currency, intlLocale) {
+    const key = `${intlLocale}:${currency}`;
+    let fmt = _fmtCache.get(key);
+    if (!fmt) {
+        fmt = new Intl.NumberFormat(intlLocale, {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+        _fmtCache.set(key, fmt);
+    }
+    return fmt;
+}
+/**
+ * Normalise pence-quoted currencies: Yahoo reports LSE listings as 'GBp'
+ * (or 'GBX') with prices in pence, which Intl would render as pounds.
+ */
+function normalizeCurrency(value, currency) {
+    if (currency === 'GBp' || currency === 'GBX') {
+        return { value: value / 100, currency: 'GBP' };
+    }
+    return { value, currency };
+}
+function formatPrice(value, currency = 'USD', locale = 'en') {
+    if (value == null || !Number.isFinite(value) || !/^[a-z]{3}$/i.test(currency))
+        return '—';
+    const norm = normalizeCurrency(value, currency);
+    const intlLocale = locale === 'de' ? 'de-DE' : 'en-US';
+    return getCurrencyFormatter(norm.currency, intlLocale).format(norm.value);
+}
 const localizedLevels = {
-  de: new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-  en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    de: new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 };
-
 /** Indices are quoted in points. A USD venue does not make a US index a USD holding. */
 function formatLevel(value, locale) {
-  return value == null || !Number.isFinite(value) ? '—' : localizedLevels[locale].format(value);
+    return value == null || !Number.isFinite(value) ? '—' : localizedLevels[locale].format(value);
 }
-
 function formatQuotePercent(value, locale) {
-  if (value == null || !Number.isFinite(value)) return '—';
-  return (value > 0 ? '+' : '') + formatLevel(value === 0 ? 0 : value, locale) + '\u00a0%';
+    if (value == null || !Number.isFinite(value))
+        return '—';
+    return (value > 0 ? '+' : '') + formatLevel(value === 0 ? 0 : value, locale) + '\u00a0%';
+}
+function formatChange(value) {
+    if (value == null || isNaN(value))
+        return '—';
+    const sign = value >= 0 ? '+' : '';
+    return `${sign}${value.toFixed(2)}`;
+}
+function formatPercent(value) {
+    if (value == null || isNaN(value))
+        return '—';
+    const sign = value >= 0 ? '+' : '';
+    return `${sign}${value.toFixed(2)}%`;
+}
+function formatLargeNumber(value) {
+    if (value == null || isNaN(value))
+        return '—';
+    const abs = Math.abs(value);
+    if (abs >= 1e12)
+        return `${(value / 1e12).toFixed(2)}T`;
+    if (abs >= 1e9)
+        return `${(value / 1e9).toFixed(2)}B`;
+    if (abs >= 1e6)
+        return `${(value / 1e6).toFixed(2)}M`;
+    if (abs >= 1e3)
+        return `${(value / 1e3).toFixed(2)}K`;
+    return value.toFixed(2);
+}
+function formatVolume(value) {
+    if (value == null || isNaN(value))
+        return '—';
+    return formatLargeNumber(value);
+}
+function formatRatio(value) {
+    if (value == null || isNaN(value))
+        return '—';
+    return value.toFixed(2);
+}
+function formatMarginPercent(value) {
+    if (value == null || isNaN(value))
+        return '—';
+    return `${(value * 100).toFixed(2)}%`;
+}
+function formatDate(dateStr, locale = 'de') {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-US', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    });
+}
+function formatTimeAgo(dateStr, locale = 'de') {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffHrs = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+    const de = locale === 'de';
+    if (diffMin < 1)
+        return de ? 'Gerade eben' : 'Just now';
+    if (diffMin < 60)
+        return de ? `Vor ${diffMin} Min.` : `${diffMin} min ago`;
+    if (diffHrs < 24)
+        return de ? `Vor ${diffHrs} Std.` : `${diffHrs} h ago`;
+    if (diffDays < 7)
+        return de ? `Vor ${diffDays} Tag${diffDays > 1 ? 'en' : ''}` : `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    return formatDate(dateStr, locale);
 }
 
 /** Assign places from the right so inserting a leading digit or thousands
  * separator doesn't turn the decimal point into a number. Only digits move. */
 function flapParts(value) {
-  const parts = [];
-  let place = 0;
-  for (const token of (value.match(/[0-9]|[^0-9]+/gu) ?? []).reverse()) {
-    const digit = /^[0-9]$/.test(token);
-    parts.push({ key: digit ? 'd' + place++ : 's' + place, text: token, digit });
-  }
-  return parts.reverse();
+    const parts = [];
+    let place = 0;
+    for (const token of (value.match(/[0-9]|[^0-9]+/gu) ?? []).reverse()) {
+        const digit = /^[0-9]$/.test(token);
+        parts.push({ key: digit ? 'd' + place++ : 's' + place, text: token, digit });
+    }
+    return parts.reverse();
 }
 
 const marks = {
-  parkett: 'M3 5h18v14H3z M9 5v14M15 5v14M3 12h18',
-  fokus: 'M3 4v16h18 M6 15l4-5 4 3 6-8',
-  journal: 'M4 4h16v16H4z M8 8h8 M8 12h3 M8 16h3 M15 12h1v4h-1z',
-  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6',
-  refresh: 'M20 6v5h-5 M20 11a8 8 0 1 0-2 6',
-  open: 'M5 19 19 5 M6 5h13v13',
-  play: 'M7 4v16l13-8z',
-  pause: 'M8 5v14M16 5v14',
-  sort: 'M7 4v16l-4-4 M17 20V4l4 4',
+    parkett: 'M3 5h18v14H3z M9 5v14M15 5v14M3 12h18',
+    fokus: 'M3 4v16h18 M6 15l4-5 4 3 6-8',
+    journal: 'M4 4h16v16H4z M8 8h8 M8 12h3 M8 16h3 M15 12h1v4h-1z',
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6',
+    refresh: 'M20 6v5h-5 M20 11a8 8 0 1 0-2 6',
+    open: 'M5 19 19 5 M6 5h13v13',
+    play: 'M7 4v16l13-8z',
+    pause: 'M8 5v14M16 5v14',
+    sort: 'M7 4v16l-4-4 M17 20V4l4 4',
+    line: 'M3 16l5-7 5 5 8-10',
+    candles: 'M6 4v4M4 8h4v8H4zM6 16v4M13 3v2M11 5h4v7h-4zM13 12v4M20 8v3M18 11h4v8h-4zM20 19v2',
 };
-
 function Icon({ name }) {
-  return (
-    h("svg", {"viewBox":"0 0 24 24", "fill":"none", "stroke":"currentColor", "strokeWidth":"1.8", "strokeLinecap":"round", "strokeLinejoin":"round", "width":"17", "height":"17", "aria-hidden":"true"}, h("path", {"d":marks[name]}))
-  );
+    return (h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", width: "17", height: "17", "aria-hidden": "true" },
+        h("path", { d: marks[name] })));
 }
-
 function tone(value) {
-  return !Number.isFinite(value) || value === 0 ? 'even' : value > 0 ? 'up' : 'down';
+    return !Number.isFinite(value) || value === 0 ? 'even' : value > 0 ? 'up' : 'down';
 }
-
 function signed(value, locale) {
-  return (value > 0 && Number.isFinite(value) ? '+' : '') + formatLevel(value, locale);
+    return (value > 0 && Number.isFinite(value) ? '+' : '') + formatLevel(value, locale);
 }
-
 function unit(row, de) {
-  return row.points ? (de ? 'Pkt.' : 'pts') : row.unit;
+    return row.points ? (de ? 'Pkt.' : 'pts') : row.unit;
 }
-
 function MiniLine({ row }) {
-  const shape = lineGeometry(row.spark);
-  if (!shape) return h("span", {"className":"md-no-line", "aria-hidden":"true"}, "—");
-  return (
-    h("svg", {"className":'md-mini ' + tone(row.spark[row.spark.length - 1] - row.spark[0]), "viewBox":"0 0 100 100", "preserveAspectRatio":"none", "aria-hidden":"true"}, h("path", {"d":shape.path + ' L100 100 L0 100 Z', "fill":"currentColor", "opacity":".07"}), h("path", {"d":shape.path, "stroke":"currentColor", "strokeWidth":"1.55", "fill":"none", "vectorEffect":"non-scaling-stroke", "strokeLinejoin":"round"}))
-  );
+    const shape = lineGeometry(row.spark);
+    if (!shape)
+        return h("span", { className: "md-no-line", "aria-hidden": "true" }, "\u2014");
+    return (h("svg", { className: 'md-mini ' + tone(row.spark[row.spark.length - 1] - row.spark[0]), viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" },
+        h("path", { d: shape.path + ' L100 100 L0 100 Z', fill: "currentColor", opacity: ".07" }),
+        h("path", { d: shape.path, stroke: "currentColor", strokeWidth: "1.55", fill: "none", vectorEffect: "non-scaling-stroke", strokeLinejoin: "round" })));
 }
-
 function DeskHeader({ p }) {
-  const de = p.locale === 'de';
-  const pauseText = p.paused ? de ? 'Animation starten' : 'Resume demo' : de ? 'Animation anhalten' : 'Pause demo';
-  const refreshText = p.demo ? de ? 'Nächster Beispielkurs' : 'Next sample' : de ? 'Kurse aktualisieren' : 'Refresh prices';
-  return (
-    h("header", {"className":"md-mast"}, h("div", {"className":"md-brand"}, h("svg", {"width":"35", "height":"35", "viewBox":"0 0 36 36", "aria-hidden":"true"}, h("rect", {"x":"0", "y":"0", "width":"36", "height":"36", "rx":"9", "fill":"currentColor"}), h("path", {"d":"M7 24V15L13 11V24ZM15 27V12L21 8V23ZM23 24V15L29 11V20Z", "fill":"var(--stamp)"})), p.demo ? h("span", {}, "StockAnalyzer", h("sup", {}, "PRO")) : h("span", {}, de ? 'Kurstafel' : 'Price board')), h("div", {"className":"md-tabs", "role":"group", "aria-label":de ? 'Ansicht' : 'View'}, deskModes.map(mode => (
-          h("button", {"type":"button", "key":mode, "data-view":mode, "aria-pressed":p.selection.mode === mode, "onClick":() => p.update({ mode })}, h(Icon, {"name":mode}), h("span", {}, mode === 'parkett' ? de ? 'Parkett' : 'Floor' : mode === 'fokus' ? de ? 'Fokus' : 'Focus' : 'Journal'))
-        ))), h("div", {"className":"md-status"}, h("div", {"className":"md-asof"}, h("span", {}, p.demo ? de ? 'Beispieldaten' : 'Sample data' : de ? 'Abruf' : 'Fetched'), h("time", {}, p.time || '– – : – –')), p.pause && h("button", {"type":"button", "className":"md-icon", "aria-label":pauseText, "title":pauseText, "onClick":p.pause}, h(Icon, {"name":p.paused ? 'play' : 'pause'})), h("button", {"type":"button", "className":"md-icon", "onClick":p.refresh, "aria-label":refreshText, "title":refreshText, "disabled":p.busy}, h(Icon, {"name":"refresh"}))))
-  );
+    const de = p.locale === 'de';
+    const pauseText = p.paused ? de ? 'Animation starten' : 'Resume demo' : de ? 'Animation anhalten' : 'Pause demo';
+    const refreshText = p.demo ? de ? 'Nächster Beispielkurs' : 'Next sample' : de ? 'Kurse aktualisieren' : 'Refresh prices';
+    return (h("header", { className: "md-mast" },
+        h("div", { className: "md-brand" },
+            h("svg", { width: "35", height: "35", viewBox: "0 0 36 36", "aria-hidden": "true" },
+                h("rect", { x: "0", y: "0", width: "36", height: "36", rx: "9", fill: "currentColor" }),
+                h("path", { d: "M7 24V15L13 11V24ZM15 27V12L21 8V23ZM23 24V15L29 11V20Z", fill: "var(--stamp)" })),
+            p.demo ? h("span", null,
+                "StockAnalyzer",
+                h("sup", null, "PRO")) : h("span", null, de ? 'Kurstafel' : 'Price board')),
+        h("div", { className: "md-tabs", role: "group", "aria-label": de ? 'Ansicht' : 'View' }, deskModes.map(mode => (h("button", { type: "button", key: mode, "data-view": mode, "aria-pressed": p.selection.mode === mode, onClick: () => p.update({ mode }) },
+            h(Icon, { name: mode }),
+            h("span", null, mode === 'parkett' ? de ? 'Parkett' : 'Floor' : mode === 'fokus' ? de ? 'Fokus' : 'Focus' : 'Journal'))))),
+        h("div", { className: "md-status" },
+            h("div", { className: "md-asof" },
+                h("span", null, p.demo ? de ? 'Beispieldaten' : 'Sample data' : de ? 'Abruf' : 'Fetched'),
+                h("time", null, p.time || '– – : – –')),
+            p.pause && h("button", { type: "button", className: "md-icon", "aria-label": pauseText, title: pauseText, onClick: p.pause },
+                h(Icon, { name: p.paused ? 'play' : 'pause' })),
+            h("button", { type: "button", className: "md-icon", onClick: p.refresh, "aria-label": refreshText, title: refreshText, disabled: p.busy },
+                h(Icon, { name: "refresh" })))));
 }
-
 function IndexStrip({ p }) {
-  const indices = p.rows.filter(r => r.points).slice(0, 4);
-  if (!indices.length) return null;
-  return (
-    h("div", {"className":"md-indices"}, indices.map(row => (
-        h("button", {"type":"button", "key":row.symbol, "className":"md-index", "aria-pressed":p.current?.symbol === row.symbol, "onClick":() => p.update({ group: 'all', query: '', symbol: row.symbol })}, h("span", {"className":"md-index-name"}, row.ticker), h("span", {"className":'md-num md-index-pct ' + tone(row.pct)}, formatQuotePercent(row.pct, p.locale)), h("strong", {"className":"md-num"}, formatLevel(row.last, p.locale)), h(MiniLine, {"row":row}))
-      )))
-  );
+    const indices = p.rows.filter(r => r.points).slice(0, 4);
+    if (!indices.length)
+        return null;
+    return (h("div", { className: "md-indices" }, indices.map(row => (h("button", { type: "button", key: row.symbol, className: "md-index", "aria-pressed": p.current?.symbol === row.symbol, onClick: () => p.update({ group: 'all', query: '', symbol: row.symbol }) },
+        h("span", { className: "md-index-name" }, row.ticker),
+        h("span", { className: 'md-num md-index-pct ' + tone(row.pct) }, formatQuotePercent(row.pct, p.locale)),
+        h("strong", { className: "md-num" }, formatLevel(row.last, p.locale)),
+        h(MiniLine, { row: row }))))));
 }
-
 function Tools({ p }) {
-  const de = p.locale === 'de';
-  const hint = de ? 'Wert suchen' : 'Find symbol';
-  const choices = [
-    { id: 'all', label: de ? 'Alle' : 'All' },
-    { id: 'watch', label: 'Watchlist' },
-    { id: 'index', label: de ? 'Indizes' : 'Indices' },
-  ];
-  return (
-    h("div", {"className":"md-tools"}, h("div", {"role":"group", "className":"md-filters", "aria-label":de ? 'Wertpapiere' : 'Instruments'}, choices.map(c => (
-          h("button", {"key":c.id, "type":"button", "aria-pressed":p.selection.group === c.id, "onClick":() => p.update({ group: c.id })}, c.label)
-        ))), h("div", {"className":"md-find"}, h(Icon, {"name":"search"}), h("input", {"type":"search", "placeholder":hint, "aria-label":hint, "value":p.selection.query, "onChange":event => p.update({ query: event.currentTarget.value })})), h("label", {"className":"md-sort", "title":de ? 'Sortieren' : 'Sort'}, h(Icon, {"name":"sort"}), h("select", {"aria-label":de ? 'Sortieren' : 'Sort', "value":p.selection.order, "onChange":event => p.update({ order: event.currentTarget.value })}, h("option", {"value":"default"}, de ? 'Reihenfolge' : 'Default order'), h("option", {"value":"gainers"}, de ? 'Gewinner zuerst' : 'Gainers first'), h("option", {"value":"losers"}, de ? 'Verlierer zuerst' : 'Losers first'), h("option", {"value":"name"}, "A – Z"))))
-  );
+    const de = p.locale === 'de';
+    const hint = de ? 'Wert suchen' : 'Find symbol';
+    const choices = [
+        { id: 'all', label: de ? 'Alle' : 'All' },
+        { id: 'watch', label: 'Watchlist' },
+        { id: 'index', label: de ? 'Indizes' : 'Indices' },
+    ];
+    return (h("div", { className: "md-tools" },
+        h("div", { role: "group", className: "md-filters", "aria-label": de ? 'Wertpapiere' : 'Instruments' }, choices.map(c => (h("button", { key: c.id, type: "button", "aria-pressed": p.selection.group === c.id, onClick: () => p.update({ group: c.id }) }, c.label)))),
+        h("div", { className: "md-find" },
+            h(Icon, { name: "search" }),
+            h("input", { type: "search", placeholder: hint, "aria-label": hint, value: p.selection.query, onChange: event => p.update({ query: event.currentTarget.value }) })),
+        h("label", { className: "md-sort", title: de ? 'Sortieren' : 'Sort' },
+            h(Icon, { name: "sort" }),
+            h("select", { "aria-label": de ? 'Sortieren' : 'Sort', value: p.selection.order, onChange: event => p.update({ order: event.currentTarget.value }) },
+                h("option", { value: "default" }, de ? 'Reihenfolge' : 'Default order'),
+                h("option", { value: "gainers" }, de ? 'Gewinner zuerst' : 'Gainers first'),
+                h("option", { value: "losers" }, de ? 'Verlierer zuerst' : 'Losers first'),
+                h("option", { value: "name" }, "A \u2013 Z")))));
 }
-
 function PriceList({ p }) {
-  const { mode } = p.selection;
-  const de = p.locale === 'de';
-  const floor = mode === 'parkett';
-  return (
-    h("section", {"className":"md-list md-box", "aria-label":de ? 'Kursliste' : 'Quote list'}, h("div", {"className":"md-list-top"}, h("h2", {}, floor ? de ? 'Kurstafel' : 'Price board' : mode === 'journal' ? de ? 'Kursliste' : 'Quotes' : de ? 'Werte' : 'Symbols'), h("span", {"className":"md-counter md-num"}, String(p.list.length).padStart(2, '0')), p.selection.order !== 'default' && h("button", {"type":"button", "className":"md-reset", "onClick":() => p.update({ order: 'default' })}, de ? 'Sortierung zurücksetzen' : 'Reset sort')), h(Tools, {"p":p}), p.list.length > 0 && (
-        h("div", {"className":"md-columns md-line"}, h("span", {"className":"md-no"}, "#"), h("span", {}, de ? 'Wert' : 'Asset'), h("span", {"className":"md-listed"}, de ? 'Handelsplatz' : 'Exchange'), h("span", {"className":"md-right"}, de ? 'Kurs' : 'Last'), h("span", {"className":"md-right"}, de ? 'Heute' : 'Today'), h("span", {"className":"md-line-mini"}, de ? '5 Tage' : '5 days'))
-      ), h("div", {"className":"md-scroll"}, p.list.map((row, i) => (
-          h("button", {"type":"button", "key":row.symbol, "className":"md-row md-line", "data-symbol":row.symbol, "aria-pressed":row.symbol === p.current?.symbol, "onClick":() => p.update({ symbol: row.symbol })}, h("span", {"className":"md-no md-num"}, String(i + 1).padStart(2, '0')), h("span", {"className":"md-ticker"}, h("strong", {}, row.ticker), h("small", {}, row.name)), h("span", {"className":"md-listed"}, row.venue || '—'), h("span", {"className":"md-listed-price md-num"}, floor && Number.isFinite(row.last)
-                ? h(SplitFlap, {"value":formatLevel(row.last, p.locale), "size":25})
-                : h("strong", {}, formatLevel(row.last, p.locale)), h("small", {}, unit(row, de))), h("span", {"className":'md-listed-move md-num ' + tone(row.pct)}, formatQuotePercent(row.pct, p.locale)), h("span", {"className":"md-line-mini"}, h(MiniLine, {"row":row})))
-        )), !p.list.length && h("div", {"className":"md-empty", "role":"status"}, h("strong", {}, p.busy ? de ? 'Lade Kurse …' : 'Loading quotes …' : de ? 'Keine passenden Werte' : 'No matches'), p.rows.length ? h("button", {"type":"button", "onClick":() => p.update({ query: '', group: 'all' })}, de ? 'Alle Werte anzeigen' : 'Show all symbols') : null)))
-  );
+    const { mode } = p.selection;
+    const de = p.locale === 'de';
+    const floor = mode === 'parkett';
+    return (h("section", { className: "md-list md-box", "aria-label": de ? 'Kursliste' : 'Quote list' },
+        h("div", { className: "md-list-top" },
+            h("h2", null, floor ? de ? 'Kurstafel' : 'Price board' : mode === 'journal' ? de ? 'Kursliste' : 'Quotes' : de ? 'Werte' : 'Symbols'),
+            h("span", { className: "md-counter md-num" }, String(p.list.length).padStart(2, '0')),
+            p.selection.order !== 'default' && h("button", { type: "button", className: "md-reset", onClick: () => p.update({ order: 'default' }) }, de ? 'Sortierung zurücksetzen' : 'Reset sort')),
+        h(Tools, { p: p }),
+        p.list.length > 0 && (h("div", { className: "md-columns md-line" },
+            h("span", { className: "md-no" }, "#"),
+            h("span", null, de ? 'Wert' : 'Asset'),
+            h("span", { className: "md-listed" }, de ? 'Handelsplatz' : 'Exchange'),
+            h("span", { className: "md-right" }, de ? 'Kurs' : 'Last'),
+            h("span", { className: "md-right" }, de ? 'Heute' : 'Today'),
+            h("span", { className: "md-line-mini" }, de ? '5 Tage' : '5 days'))),
+        h("div", { className: "md-scroll" },
+            p.list.map((row, i) => (h("button", { type: "button", key: row.symbol, className: "md-row md-line", "data-symbol": row.symbol, "aria-pressed": row.symbol === p.current?.symbol, onClick: () => p.update({ symbol: row.symbol }) },
+                h("span", { className: "md-no md-num" }, String(i + 1).padStart(2, '0')),
+                h("span", { className: "md-ticker" },
+                    h("strong", null, row.ticker),
+                    h("small", null, row.name)),
+                h("span", { className: "md-listed" }, row.venue || '—'),
+                h("span", { className: "md-listed-price md-num" },
+                    floor && Number.isFinite(row.last)
+                        ? h(SplitFlap, { value: formatLevel(row.last, p.locale), size: 25 })
+                        : h("strong", null, formatLevel(row.last, p.locale)),
+                    h("small", null, unit(row, de))),
+                h("span", { className: 'md-listed-move md-num ' + tone(row.pct) }, formatQuotePercent(row.pct, p.locale)),
+                h("span", { className: "md-line-mini" },
+                    h(MiniLine, { row: row }))))),
+            !p.list.length && h("div", { className: "md-empty", role: "status" },
+                h("strong", null, p.busy ? de ? 'Lade Kurse …' : 'Loading quotes …' : de ? 'Keine passenden Werte' : 'No matches'),
+                p.rows.length ? h("button", { type: "button", onClick: () => p.update({ query: '', group: 'all' }) }, de ? 'Alle Werte anzeigen' : 'Show all symbols') : null))));
 }
-
-function Plot({ p }) {
-  const de = p.locale === 'de';
-  const range = p.selection.range;
-  const bars = p.history;
-  const geometry = bars && lineGeometry(bars.map(b => b.close));
-  if (!bars || !geometry) {
-    return h("div", {"className":"md-plot md-empty", "role":"status"}, !bars
-      ? de ? 'Verlauf wird geladen …' : 'Loading chart …'
-      : de ? 'Kein Verlauf für diesen Zeitraum' : 'No data for this interval');
-  }
-  const { top, bottom, points, path } = geometry;
-  const count = bars.length;
-  const volumeMax = Math.max(0, ...bars.map(b => b.volume || 0));
-  const when = (i) => axisDate(bars[i].date, range, p.locale, true) + ' · ' + formatLevel(bars[i].close, p.locale);
-  const ticks = Array.from({ length: Math.min(4, count) }, (_, i) => Math.round(i * (count - 1) / Math.min(3, count - 1)));
-
-  // Keep the crosshair local to this plot. Pointer movement must not trigger
-  // a rerender of hundreds of mechanical digits.
-  function showCursor(el, value) {
-    const i = Math.max(0, Math.min(count - 1, value));
-    el.style.setProperty('--pos', points[i].x + '%');
-    el.style.setProperty('--level', points[i].y + '%');
-    el.style.setProperty('--shift', -points[i].x + '%');
-    el.setAttribute('aria-valuenow', String(i));
-    el.setAttribute('aria-valuetext', when(i));
-    const label = el.querySelector('.md-readout');
-    if (label) label.textContent = when(i);
-    el.classList.add('md-reading');
-  }
-  function pointer(event) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width) showCursor(event.currentTarget, Math.round((event.clientX - rect.left) / rect.width * (count - 1)));
-  }
-  function keys(event) {
-    const el = event.currentTarget;
-    const i = Number(el.getAttribute('aria-valuenow'));
-    if (event.key === 'Escape') { el.classList.remove('md-reading'); return; }
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1
-      : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? i - 1
-      : event.key === 'ArrowRight' || event.key === 'ArrowUp' ? i + 1 : null;
-    if (next != null) { event.preventDefault(); showCursor(el, next); }
-  }
-  return (
-    h("div", {"className":"md-chart"}, h("div", {"className":"md-plot", "key":p.current?.symbol + '-' + range + '-' + count, "role":"slider", "aria-label":de ? 'Kursverlauf' : 'Price history', "tabIndex":0, "aria-valuemin":0, "aria-valuemax":count - 1, "aria-valuenow":count - 1, "aria-valuetext":when(count - 1), "onPointerMove":pointer, "onPointerDown":pointer, "onPointerLeave":e => e.currentTarget.classList.remove('md-reading'), "onKeyDown":keys, "onBlur":e => e.currentTarget.classList.remove('md-reading'), "onFocus":e => showCursor(e.currentTarget, Number(e.currentTarget.getAttribute('aria-valuenow')))}, h("svg", {"className":"md-graph", "viewBox":"0 0 100 100", "preserveAspectRatio":"none", "aria-hidden":"true"}, h("defs", {}, h("linearGradient", {"id":"desk-ink", "x1":"0", "x2":"0", "y1":"0", "y2":"1"}, h("stop", {"offset":"0%", "stopColor":"currentColor", "stopOpacity":".32"}), h("stop", {"offset":"100%", "stopColor":"currentColor", "stopOpacity":".01"}))), h("path", {"fill":"url(#desk-ink)", "d":path + ' L100 100 L0 100 Z'}), h("path", {"fill":"none", "d":path, "stroke":"currentColor", "strokeWidth":"2.1", "vectorEffect":"non-scaling-stroke", "strokeLinejoin":"round", "strokeLinecap":"round"})), h("span", {"className":"md-last", "style":{ top: points[count - 1].y + '%' }}), h("span", {"className":"md-yaxis", "aria-hidden":"true"}, [top, (top + bottom) / 2, bottom].map((v, i) => h("span", {"key":i}, formatLevel(v, p.locale)))), h("span", {"className":"md-cross", "aria-hidden":"true"}), h("span", {"className":"md-readout", "aria-hidden":"true"})), p.selection.mode === 'fokus' && volumeMax > 0 && (
-        h("div", {"className":"md-volume", "title":de ? 'Handelsvolumen' : 'Trading volume'}, bars.map((bar, i) => (
-            h("span", {"key":i, "style":{ height: Math.max(0, (bar.volume || 0) * 100 / volumeMax) + '%' }, "className":tone(bar.close - bars[Math.max(0, i - 1)].close)})
-          )))
-      ), h("div", {"className":"md-xaxis", "aria-hidden":"true"}, ticks.map(i => h("span", {"key":i}, axisDate(bars[i].date, range, p.locale)))))
-  );
+function Plot({ p, candles }) {
+    const de = p.locale === 'de';
+    const range = p.selection.range;
+    const bars = p.history;
+    const geometry = bars && lineGeometry(bars.map(b => b.close));
+    if (!bars || !geometry) {
+        return h("div", { className: "md-plot md-empty", role: "status" }, !bars
+            ? de ? 'Verlauf wird geladen …' : 'Loading chart …'
+            : de ? 'Kein Verlauf für diesen Zeitraum' : 'No data for this interval');
+    }
+    const { top, bottom, points } = candles ?? geometry;
+    const { path } = geometry;
+    const count = bars.length;
+    const volumeMax = Math.max(0, ...bars.map(b => b.volume || 0));
+    const when = (i) => {
+        const bar = bars[i];
+        const date = axisDate(bar.date, range, p.locale, true);
+        if (!candles)
+            return date + ' · ' + formatLevel(bar.close, p.locale);
+        const labels = de ? ['E', 'H', 'T', 'S'] : ['O', 'H', 'L', 'C'];
+        const values = [bar.open, bar.high, bar.low, bar.close];
+        return date + ' · ' + values.map((value, j) => labels[j] + ' ' + formatLevel(value, p.locale)).join('  ');
+    };
+    const ticks = Array.from({ length: Math.min(4, count) }, (_, i) => Math.round(i * (count - 1) / Math.min(3, count - 1)));
+    // Keep the crosshair local to this plot. Pointer movement must not trigger
+    // a rerender of hundreds of mechanical digits.
+    function showCursor(el, value) {
+        const i = Math.max(0, Math.min(count - 1, value));
+        el.style.setProperty('--pos', points[i].x + '%');
+        el.style.setProperty('--level', points[i].y + '%');
+        el.style.setProperty('--shift', -points[i].x + '%');
+        el.setAttribute('aria-valuenow', String(i));
+        el.setAttribute('aria-valuetext', when(i));
+        const label = el.querySelector('.md-readout');
+        if (label)
+            label.textContent = when(i);
+        el.classList.add('md-reading');
+    }
+    function pointer(event) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (rect.width)
+            showCursor(event.currentTarget, Math.round((event.clientX - rect.left) / rect.width * (count - 1)));
+    }
+    function keys(event) {
+        const el = event.currentTarget;
+        const i = Number(el.getAttribute('aria-valuenow'));
+        if (event.key === 'Escape') {
+            el.classList.remove('md-reading');
+            return;
+        }
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1
+            : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? i - 1
+                : event.key === 'ArrowRight' || event.key === 'ArrowUp' ? i + 1 : null;
+        if (next != null) {
+            event.preventDefault();
+            showCursor(el, next);
+        }
+    }
+    return (h("div", { className: "md-chart" },
+        h("div", { className: "md-plot", key: p.current?.symbol + '-' + range + '-' + count + '-' + !!candles, role: "slider", "aria-label": de ? 'Kursverlauf' : 'Price history', tabIndex: 0, "aria-valuemin": 0, "aria-valuemax": count - 1, "aria-valuenow": count - 1, "aria-valuetext": when(count - 1), onPointerMove: pointer, onPointerDown: pointer, onPointerLeave: e => e.currentTarget.classList.remove('md-reading'), onKeyDown: keys, onBlur: e => e.currentTarget.classList.remove('md-reading'), onFocus: e => showCursor(e.currentTarget, Number(e.currentTarget.getAttribute('aria-valuenow'))) },
+            h("svg", { className: "md-graph", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" },
+                h("defs", null,
+                    h("linearGradient", { id: "desk-ink", x1: "0", x2: "0", y1: "0", y2: "1" },
+                        h("stop", { offset: "0%", stopColor: "currentColor", stopOpacity: ".32" }),
+                        h("stop", { offset: "100%", stopColor: "currentColor", stopOpacity: ".01" }))),
+                candles ? candles.points.map((c, i) => (h("g", { key: i, className: 'md-candle ' + tone(c.direction) },
+                    h("line", { x1: c.x, x2: c.x, y1: c.wickTop, y2: c.wickBottom, stroke: "currentColor", strokeWidth: "1", vectorEffect: "non-scaling-stroke" }),
+                    h("rect", { x: c.x - candles.width / 2, width: candles.width, y: Math.min(c.start, c.y), height: Math.max(.45, Math.abs(c.start - c.y)), fill: "currentColor" })))) : (h("g", null,
+                    h("path", { fill: "url(#desk-ink)", d: path + ' L100 100 L0 100 Z' }),
+                    h("path", { fill: "none", d: path, stroke: "currentColor", strokeWidth: "2.1", vectorEffect: "non-scaling-stroke", strokeLinejoin: "round", strokeLinecap: "round" })))),
+            !candles && h("span", { className: "md-last", style: { top: points[count - 1].y + '%' } }),
+            h("span", { className: "md-yaxis", "aria-hidden": "true" }, [top, (top + bottom) / 2, bottom].map((v, i) => h("span", { key: i }, formatLevel(v, p.locale)))),
+            h("span", { className: "md-cross", "aria-hidden": "true" }),
+            h("span", { className: "md-readout", "aria-hidden": "true" })),
+        p.selection.mode === 'fokus' && volumeMax > 0 && (h("div", { className: "md-volume", title: de ? 'Handelsvolumen' : 'Trading volume' }, bars.map((bar, i) => (h("span", { key: i, style: { height: Math.max(0, (bar.volume || 0) * 100 / volumeMax) + '%' }, className: tone(bar.close - bars[Math.max(0, i - 1)].close) }))))),
+        h("div", { className: "md-xaxis", "aria-hidden": "true" }, ticks.map(i => h("span", { key: i }, axisDate(bars[i].date, range, p.locale))))));
 }
-
 function FocusQuote({ p, row }) {
-  const de = p.locale === 'de';
-  const floor = p.selection.mode === 'parkett';
-  const position = dayPosition(row);
-  const ranges = ['1d', '5d', '1mo', '1y'];
-  const labels = de ? ['1T', '5T', '1M', '1J'] : ['1D', '5D', '1M', '1Y'];
-  const title = p.demo ? de ? 'Wert im Detail' : 'Inspect sample' : de ? 'Detailseite öffnen' : 'Open stock details';
-  const stats = [
-    { label: de ? 'Eröffnung' : 'Open', val: formatLevel(row.open, p.locale) },
-    { label: de ? 'Vortag' : 'Prev. close', val: formatLevel(row.previous, p.locale) },
-    { label: de ? 'Volumen' : 'Volume', val: Number.isFinite(row.volume)
-      ? row.volume.toLocaleString(de ? 'de-DE' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }) : '—' },
-  ];
-  return (
-    h("section", {"className":"md-feature md-box", "aria-label":row.name}, h("div", {"className":"md-focus-head"}, h("div", {"className":"md-company"}, h("div", {"className":"md-kicker"}, row.ticker, " ", row.venue && h("span", {}, " / ", row.venue)), h("h2", {}, row.name)), h("button", {"type":"button", "className":"md-icon", "aria-label":title, "title":title, "onClick":() => p.open(row.symbol)}, h(Icon, {"name":"open"}))), h("div", {"className":"md-numbers"}, h("div", {"className":"md-price md-num"}, floor && Number.isFinite(row.last)
-            ? h(SplitFlap, {"key":row.symbol, "value":formatLevel(row.last, p.locale), "size":45, "tone":"accent"})
-            : h("strong", {}, formatLevel(row.last, p.locale)), h("span", {}, unit(row, de))), h("div", {"className":'md-return md-num ' + tone(row.pct)}, h("b", {}, formatQuotePercent(row.pct, p.locale)), h("span", {}, signed(row.change, p.locale)), h("small", {}, de ? 'heute' : 'today'))), h("div", {"className":"md-range"}, h("span", {"className":"md-kicker"}, de ? 'Kursverlauf' : 'History'), h("div", {"role":"group", "aria-label":de ? 'Zeitraum' : 'Period'}, ranges.map((range, i) => (
-            h("button", {"type":"button", "key":range, "data-range":range, "aria-pressed":p.selection.range === range, "onClick":() => p.update({ range })}, labels[i])
-          )))), h(Plot, {"p":p}), h("div", {"className":"md-day"}, h("div", {}, h("span", {}, de ? 'Tagestief' : 'Day low'), h("b", {"className":"md-num"}, formatLevel(row.low, p.locale))), h("div", {"className":"md-gauge", "aria-hidden":"true"}, position != null && h("span", {"style":{ left: position + '%' }})), h("div", {"className":"md-right"}, h("span", {}, de ? 'Tageshoch' : 'Day high'), h("b", {"className":"md-num"}, formatLevel(row.high, p.locale)))), h("dl", {"className":"md-stats"}, stats.map(s => (
-          h("div", {"key":s.label}, h("dt", {}, s.label), h("dd", {"className":"md-num"}, s.val))
-        ))))
-  );
+    const de = p.locale === 'de';
+    const floor = p.selection.mode === 'parkett';
+    const position = dayPosition(row);
+    const available = p.selection.mode === 'fokus' && p.history ? candleGeometry(p.history) : null;
+    const candles = p.selection.chart === 'line' ? null : available;
+    const ranges = ['1d', '5d', '1mo', '1y'];
+    const labels = de ? ['1T', '5T', '1M', '1J'] : ['1D', '5D', '1M', '1Y'];
+    const title = p.demo ? de ? 'Wert im Detail' : 'Inspect sample' : de ? 'Detailseite öffnen' : 'Open stock details';
+    const stats = [
+        { label: de ? 'Eröffnung' : 'Open', val: formatLevel(row.open, p.locale) },
+        { label: de ? 'Vortag' : 'Prev. close', val: formatLevel(row.previous, p.locale) },
+        { label: de ? 'Volumen' : 'Volume', val: Number.isFinite(row.volume)
+                ? row.volume.toLocaleString(de ? 'de-DE' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }) : '—' },
+    ];
+    return (h("section", { className: "md-feature md-box", "aria-label": row.name },
+        h("div", { className: "md-focus-head" },
+            h("div", { className: "md-company" },
+                h("div", { className: "md-kicker" },
+                    row.ticker,
+                    " ",
+                    row.venue && h("span", null,
+                        " / ",
+                        row.venue)),
+                h("h2", null, row.name)),
+            h("button", { type: "button", className: "md-icon", "aria-label": title, title: title, onClick: () => p.open(row.symbol) },
+                h(Icon, { name: "open" }))),
+        h("div", { className: "md-numbers" },
+            h("div", { className: "md-price md-num" },
+                floor && Number.isFinite(row.last)
+                    ? h(SplitFlap, { key: row.symbol, value: formatLevel(row.last, p.locale), size: 45, tone: "accent" })
+                    : h("strong", null, formatLevel(row.last, p.locale)),
+                h("span", null, unit(row, de))),
+            h("div", { className: 'md-return md-num ' + tone(row.pct) },
+                h("b", null, formatQuotePercent(row.pct, p.locale)),
+                h("span", null, signed(row.change, p.locale)),
+                h("small", null, de ? 'heute' : 'today'))),
+        h("div", { className: "md-range" },
+            available ? (h("div", { className: "md-chart-style", role: "group", "aria-label": de ? 'Charttyp' : 'Chart type' },
+                h("button", { type: "button", "aria-label": de ? 'Kerzenchart' : 'Candlesticks', title: de ? 'Kerzenchart' : 'Candlesticks', "aria-pressed": !!candles, onClick: () => p.update({ chart: 'candles' }) },
+                    h(Icon, { name: "candles" })),
+                h("button", { type: "button", "aria-label": de ? 'Linienchart' : 'Line chart', title: de ? 'Linienchart' : 'Line chart', "aria-pressed": !candles, onClick: () => p.update({ chart: 'line' }) },
+                    h(Icon, { name: "line" })))) : h("span", { className: "md-kicker" }, de ? 'Kursverlauf' : 'History'),
+            h("div", { role: "group", "aria-label": de ? 'Zeitraum' : 'Period' }, ranges.map((range, i) => (h("button", { type: "button", key: range, "data-range": range, "aria-pressed": p.selection.range === range, onClick: () => p.update({ range }) }, labels[i]))))),
+        h(Plot, { p: p, candles: candles }),
+        h("div", { className: "md-day" },
+            h("div", null,
+                h("span", null, de ? 'Tagestief' : 'Day low'),
+                h("b", { className: "md-num" }, formatLevel(row.low, p.locale))),
+            h("div", { className: "md-gauge", "aria-hidden": "true" }, position != null && h("span", { style: { left: position + '%' } })),
+            h("div", { className: "md-right" },
+                h("span", null, de ? 'Tageshoch' : 'Day high'),
+                h("b", { className: "md-num" }, formatLevel(row.high, p.locale)))),
+        h("dl", { className: "md-stats" }, stats.map(s => (h("div", { key: s.label },
+            h("dt", null, s.label),
+            h("dd", { className: "md-num" }, s.val)))))));
 }
-
 function Balance({ p }) {
-  const de = p.locale === 'de';
-  const tally = breadth(p.list);
-  const byMove = p.list.filter(r => Number.isFinite(r.pct)).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
-  const scale = Math.abs(byMove[0]?.pct) || 1;
-  return (
-    h("aside", {"className":"md-balance md-box"}, h("h2", {}, de ? 'Tagesbilanz' : 'At a glance'), h("div", {"className":"md-bar", "aria-hidden":"true"}, h("span", {"className":"up", "style":{ flexGrow: tally.rising }}), h("span", {"className":"even", "style":{ flexGrow: tally.flat }}), h("span", {"className":"down", "style":{ flexGrow: tally.falling }})), h("div", {"className":"md-totals"}, h("span", {"className":"up"}, tally.rising, " ", de ? 'gestiegen' : 'up'), h("span", {}, tally.flat, " ", de ? 'gleich' : 'flat'), h("span", {"className":"down"}, tally.falling, " ", de ? 'gefallen' : 'down')), h("h3", {"className":"md-kicker"}, de ? 'Größte Bewegungen' : 'Largest moves'), byMove.map(row => (
-        h("button", {"type":"button", "className":"md-ranking", "key":row.symbol, "aria-pressed":p.current?.symbol === row.symbol, "onClick":() => p.update({ symbol: row.symbol })}, h("b", {}, row.ticker), h("span", {"className":"md-rule"}, h("span", {"className":tone(row.pct), "style":{ width: Math.abs(row.pct) / scale * 100 + '%' }})), h("strong", {"className":'md-num ' + tone(row.pct)}, formatQuotePercent(row.pct, p.locale)))
-      )))
-  );
+    const de = p.locale === 'de';
+    const tally = breadth(p.list);
+    const byMove = p.list.filter(r => Number.isFinite(r.pct)).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
+    const scale = Math.abs(byMove[0]?.pct) || 1;
+    return (h("aside", { className: "md-balance md-box" },
+        h("h2", null, de ? 'Tagesbilanz' : 'At a glance'),
+        h("div", { className: "md-bar", "aria-hidden": "true" },
+            h("span", { className: "up", style: { flexGrow: tally.rising } }),
+            h("span", { className: "even", style: { flexGrow: tally.flat } }),
+            h("span", { className: "down", style: { flexGrow: tally.falling } })),
+        h("div", { className: "md-totals" },
+            h("span", { className: "up" },
+                tally.rising,
+                " ",
+                de ? 'gestiegen' : 'up'),
+            h("span", null,
+                tally.flat,
+                " ",
+                de ? 'gleich' : 'flat'),
+            h("span", { className: "down" },
+                tally.falling,
+                " ",
+                de ? 'gefallen' : 'down')),
+        h("h3", { className: "md-kicker" }, de ? 'Größte Bewegungen' : 'Largest moves'),
+        byMove.map(row => (h("button", { type: "button", className: "md-ranking", key: row.symbol, "aria-pressed": p.current?.symbol === row.symbol, onClick: () => p.update({ symbol: row.symbol }) },
+            h("b", null, row.ticker),
+            h("span", { className: "md-rule" },
+                h("span", { className: tone(row.pct), style: { width: Math.abs(row.pct) / scale * 100 + '%' } })),
+            h("strong", { className: 'md-num ' + tone(row.pct) }, formatQuotePercent(row.pct, p.locale)))))));
 }
-
 function DeskView(p) {
-  const de = p.locale === 'de';
-  const { mode } = p.selection;
-  const journal = mode === 'journal';
-  const floor = mode === 'parkett';
-  const date = new Date().toLocaleDateString(de ? 'de-DE' : 'en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
-  const title = floor ? de ? 'Klassische Anzeigetafel' : 'Classic departure board'
-    : journal ? de ? 'Marktjournal' : 'Market journal' : de ? 'Kursanalyse' : 'Price analysis';
-  return (
-    h("div", {"className":'md-desk md-' + mode, "data-mode":mode}, h(DeskHeader, {"p":p}), p.warning && h("div", {"className":"md-warning", "role":"status"}, p.warning), h("div", {"className":"md-body"}, h("div", {"className":"md-edition"}, h("h1", {}, title), h("span", {}, date)), mode !== 'fokus' && h(IndexStrip, {"p":p}), h("div", {"className":'md-grid' + (p.current ? '' : ' md-no-choice')}, floor && h(PriceList, {"p":p}), p.current && h(FocusQuote, {"p":p, "row":p.current}), journal && p.current && h(Balance, {"p":p}), !floor && h(PriceList, {"p":p})), mode === 'fokus' && h(IndexStrip, {"p":p}), h("footer", {"className":"md-foot"}, h("span", {}, p.demo ? de ? 'Simulation mit Beispieldaten' : 'Simulated quotes'
-            : de ? 'Kurse in Handelswährung · Daten ggf. verzögert' : 'Native currencies · Quotes may be delayed'), h("span", {}, de ? 'Indizes in Punkten' : 'Indices in points'))))
-  );
+    const de = p.locale === 'de';
+    const { mode } = p.selection;
+    const journal = mode === 'journal';
+    const floor = mode === 'parkett';
+    const date = new Date().toLocaleDateString(de ? 'de-DE' : 'en-GB', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    });
+    const title = floor ? de ? 'Klassische Anzeigetafel' : 'Classic departure board'
+        : journal ? de ? 'Marktjournal' : 'Market journal' : de ? 'Kursanalyse' : 'Price analysis';
+    return (h("div", { className: 'md-desk md-' + mode, "data-mode": mode },
+        h(DeskHeader, { p: p }),
+        p.warning && h("div", { className: "md-warning", role: "status" }, p.warning),
+        h("div", { className: "md-body" },
+            h("div", { className: "md-edition" },
+                h("h1", null, title),
+                h("span", null, date)),
+            mode !== 'fokus' && h(IndexStrip, { p: p }),
+            h("div", { className: 'md-grid' + (p.current ? '' : ' md-no-choice') },
+                floor && h(PriceList, { p: p }),
+                p.current && h(FocusQuote, { p: p, row: p.current }),
+                journal && p.current && h(Balance, { p: p }),
+                !floor && h(PriceList, { p: p })),
+            mode === 'fokus' && h(IndexStrip, { p: p }),
+            h("footer", { className: "md-foot" },
+                h("span", null, p.demo ? de ? 'Simulation mit Beispieldaten' : 'Simulated quotes'
+                    : de ? 'Kurse in Handelswährung · Daten ggf. verzögert' : 'Native currencies · Quotes may be delayed'),
+                h("span", null, de ? 'Indizes in Punkten' : 'Indices in points')))));
 }
 
+/* END desk modules */
 // The preview is offline. All values and history below are synthetic.
 const fixtures = [
   ['NVDA', 'NVIDIA Corp.', 'Nasdaq', 'USD', 146.82, 2.64, 193640300],
@@ -1119,14 +1406,20 @@ function series(index, range, last, previous, volume) {
     : last * (1 - movement * (.85 + Math.cos(index * 3.8 + count) * 1.45));
   let sum = 0;
   const noise = Array.from({ length: count }, () => sum += (rand() - .5) * 2.5 / Math.sqrt(count));
+  let prior = cents(start);
   return noise.map((v, i) => {
     const t = i / (count - 1);
     const bridge = v - noise[0] * (1 - t) - noise[count - 1] * t;
     const wave = Math.sin(t * Math.PI * 4) * .25 + Math.sin(t * Math.PI * 10) * .135;
-    const close = cents(start + (last - start) * t + previous * movement * (bridge + wave));
+    const close = i === count - 1 ? last : cents(start + (last - start) * t + previous * movement * (bridge + wave));
+    const open = prior;
+    const spread = Math.max(.02, previous * movement * .8 / Math.sqrt(count));
+    const high = cents(Math.max(open, close) + rand() * spread);
+    const low = cents(Math.min(open, close) - rand() * spread);
+    prior = close;
     return {
       date: sampleTime(range, i, count),
-      close: i === count - 1 ? last : close,
+      open, high, low, close,
       volume: Math.round(volume / count * (.3 + rand() * 1.05 + Math.pow(Math.abs(2 * t - 1), 5) * 1.6)),
     };
   });
@@ -1135,15 +1428,14 @@ function sampleRows(step) {
   return fixtures.map(([symbol, name, exchange, currency, price, pct, volume], i) => {
     const prev = cents(price / (1 + pct / 100));
     const delta = Math.round(Math.sin(step * (1.3 + i * .38)) * Math.min(price * .0014, 2) * 100) / 100;
-    const last = symbol === 'ASML' ? [999.98, 1000.04, 1000.12, 999.99][step % 4] : cents(price + delta);
+    const last = symbol === 'ASML' ? [999.98, 1000.04][step % 2] : cents(price + delta);
     const history = series(i, '1d', last, prev, volume);
-    const closes = history.map(b => b.close);
     return instrument({
       symbol, shortName: name, exchange, currency,
       regularMarketPrice: last, regularMarketPreviousClose: prev,
       regularMarketChange: cents(last - prev), regularMarketChangePercent: 100 * (last / prev - 1),
-      regularMarketOpen: closes[0], regularMarketDayLow: Math.min(...closes),
-      regularMarketDayHigh: Math.max(...closes), regularMarketVolume: volume || NaN,
+      regularMarketOpen: history[0].open, regularMarketDayLow: Math.min(...history.map(b => b.low)),
+      regularMarketDayHigh: Math.max(...history.map(b => b.high)), regularMarketVolume: volume || NaN,
     }, !symbol.startsWith('^'), series(i, '5d', last, prev, volume).map(b => b.close));
   });
 }
@@ -1158,11 +1450,12 @@ function sampleProps(selection, step, paused) {
     time: new Date().toLocaleTimeString('de-DE') };
 }
 // Minimal DOM adapter for this dependency-free preview of the same view.
-const svgTags = new Set(['svg', 'rect', 'path', 'defs', 'linearGradient', 'stop', 'circle']);
+const svgTags = new Set(['svg', 'g', 'line', 'rect', 'path', 'defs', 'linearGradient', 'stop', 'circle']);
 const attrs = { className: 'class', strokeWidth: 'stroke-width', strokeLinecap: 'stroke-linecap',
   strokeLinejoin: 'stroke-linejoin', vectorEffect: 'vector-effect', stopColor: 'stop-color',
   stopOpacity: 'stop-opacity', tabIndex: 'tabindex' };
 function h(tag, props, ...children) {
+  props = props || {};
   if (typeof tag === 'function') return tag(props);
   const el = svgTags.has(tag)
     ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);

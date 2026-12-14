@@ -1,7 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { SplitFlap } from '../components/SplitFlap';
 import { formatLevel, formatQuotePercent } from '../formatters';
-import { axisDate, breadth, dayPosition, deskModes, lineGeometry } from './model';
+import { axisDate, breadth, candleGeometry, dayPosition, deskModes, lineGeometry } from './model';
 import type { Bar, DeskRange, Instrument, Locale, Selection } from './model';
 import './desk.css';
 
@@ -33,6 +33,8 @@ const marks = {
   play: 'M7 4v16l13-8z',
   pause: 'M8 5v14M16 5v14',
   sort: 'M7 4v16l-4-4 M17 20V4l4 4',
+  line: 'M3 16l5-7 5 5 8-10',
+  candles: 'M6 4v4M4 8h4v8H4zM6 16v4M13 3v2M11 5h4v7h-4zM13 12v4M20 8v3M18 11h4v8h-4zM20 19v2',
 };
 
 function Icon({ name }: { name: keyof typeof marks }) {
@@ -209,7 +211,7 @@ function PriceList({ p }: { p: DeskProps }) {
   );
 }
 
-function Plot({ p }: { p: DeskProps }) {
+function Plot({ p, candles }: { p: DeskProps; candles: ReturnType<typeof candleGeometry> }) {
   const de = p.locale === 'de';
   const range = p.selection.range;
   const bars = p.history;
@@ -219,10 +221,18 @@ function Plot({ p }: { p: DeskProps }) {
       ? de ? 'Verlauf wird geladen …' : 'Loading chart …'
       : de ? 'Kein Verlauf für diesen Zeitraum' : 'No data for this interval'}</div>;
   }
-  const { top, bottom, points, path } = geometry;
+  const { top, bottom, points } = candles ?? geometry;
+  const { path } = geometry;
   const count = bars.length;
   const volumeMax = Math.max(0, ...bars.map(b => b.volume || 0));
-  const when = (i: number) => axisDate(bars[i].date, range, p.locale, true) + ' · ' + formatLevel(bars[i].close, p.locale);
+  const when = (i: number) => {
+    const bar = bars[i];
+    const date = axisDate(bar.date, range, p.locale, true);
+    if (!candles) return date + ' · ' + formatLevel(bar.close, p.locale);
+    const labels = de ? ['E', 'H', 'T', 'S'] : ['O', 'H', 'L', 'C'];
+    const values = [bar.open, bar.high, bar.low, bar.close];
+    return date + ' · ' + values.map((value, j) => labels[j] + ' ' + formatLevel(value, p.locale)).join('  ');
+  };
   const ticks = Array.from({ length: Math.min(4, count) }, (_, i) => Math.round(i * (count - 1) / Math.min(3, count - 1)));
 
   // Keep the crosshair local to this plot. Pointer movement must not trigger
@@ -253,7 +263,7 @@ function Plot({ p }: { p: DeskProps }) {
   }
   return (
     <div className="md-chart">
-      <div className="md-plot" key={p.current?.symbol + '-' + range + '-' + count}
+      <div className="md-plot" key={p.current?.symbol + '-' + range + '-' + count + '-' + !!candles}
         role="slider" aria-label={de ? 'Kursverlauf' : 'Price history'} tabIndex={0}
         aria-valuemin={0} aria-valuemax={count - 1} aria-valuenow={count - 1} aria-valuetext={when(count - 1)}
         onPointerMove={pointer} onPointerDown={pointer}
@@ -267,11 +277,22 @@ function Plot({ p }: { p: DeskProps }) {
               <stop offset="100%" stopColor="currentColor" stopOpacity=".01" />
             </linearGradient>
           </defs>
-          <path fill="url(#desk-ink)" d={path + ' L100 100 L0 100 Z'} />
-          <path fill="none" d={path} stroke="currentColor" strokeWidth="2.1"
-            vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+          {candles ? candles.points.map((c, i) => (
+            <g key={i} className={'md-candle ' + tone(c.direction)}>
+              <line x1={c.x} x2={c.x} y1={c.wickTop} y2={c.wickBottom}
+                stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <rect x={c.x - candles.width / 2} width={candles.width} y={Math.min(c.start, c.y)}
+                height={Math.max(.45, Math.abs(c.start - c.y))} fill="currentColor" />
+            </g>
+          )) : (
+            <g>
+              <path fill="url(#desk-ink)" d={path + ' L100 100 L0 100 Z'} />
+              <path fill="none" d={path} stroke="currentColor" strokeWidth="2.1"
+                vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+            </g>
+          )}
         </svg>
-        <span className="md-last" style={{ top: points[count - 1].y + '%' }} />
+        {!candles && <span className="md-last" style={{ top: points[count - 1].y + '%' }} />}
         <span className="md-yaxis" aria-hidden="true">
           {[top, (top + bottom) / 2, bottom].map((v, i) => <span key={i}>{formatLevel(v, p.locale)}</span>)}
         </span>
@@ -297,6 +318,8 @@ function FocusQuote({ p, row }: { p: DeskProps; row: Instrument }) {
   const de = p.locale === 'de';
   const floor = p.selection.mode === 'parkett';
   const position = dayPosition(row);
+  const available = p.selection.mode === 'fokus' && p.history ? candleGeometry(p.history) : null;
+  const candles = p.selection.chart === 'line' ? null : available;
   const ranges: DeskRange[] = ['1d', '5d', '1mo', '1y'];
   const labels = de ? ['1T', '5T', '1M', '1J'] : ['1D', '5D', '1M', '1Y'];
   const title = p.demo ? de ? 'Wert im Detail' : 'Inspect sample' : de ? 'Detailseite öffnen' : 'Open stock details';
@@ -331,7 +354,16 @@ function FocusQuote({ p, row }: { p: DeskProps; row: Instrument }) {
         </div>
       </div>
       <div className="md-range">
-        <span className="md-kicker">{de ? 'Kursverlauf' : 'History'}</span>
+        {available ? (
+          <div className="md-chart-style" role="group" aria-label={de ? 'Charttyp' : 'Chart type'}>
+            <button type="button" aria-label={de ? 'Kerzenchart' : 'Candlesticks'}
+              title={de ? 'Kerzenchart' : 'Candlesticks'} aria-pressed={!!candles}
+              onClick={() => p.update({ chart: 'candles' })}><Icon name="candles" /></button>
+            <button type="button" aria-label={de ? 'Linienchart' : 'Line chart'}
+              title={de ? 'Linienchart' : 'Line chart'} aria-pressed={!candles}
+              onClick={() => p.update({ chart: 'line' })}><Icon name="line" /></button>
+          </div>
+        ) : <span className="md-kicker">{de ? 'Kursverlauf' : 'History'}</span>}
         <div role="group" aria-label={de ? 'Zeitraum' : 'Period'}>
           {ranges.map((range, i) => (
             <button type="button" key={range} data-range={range} aria-pressed={p.selection.range === range}
@@ -339,7 +371,7 @@ function FocusQuote({ p, row }: { p: DeskProps; row: Instrument }) {
           ))}
         </div>
       </div>
-      <Plot p={p} />
+      <Plot p={p} candles={candles} />
       <div className="md-day">
         <div>
           <span>{de ? 'Tagestief' : 'Day low'}</span>

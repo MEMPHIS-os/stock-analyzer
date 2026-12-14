@@ -10,6 +10,7 @@
   --dim: #939b9e;
   --mark: #f5bf69;
   --stamp: #211a10;
+  --accent-ink: var(--mark);
   --gain: #69d6a8;
   --loss: #ff9186;
   --pick: #342d21;
@@ -354,8 +355,8 @@
   transform: translateX(var(--shift)); font-size: 11px; padding: 5px 8px; max-width: 100%; width: max-content;
   border-radius: 5px; font-weight: 600; box-shadow: 0 2px 6px #0001;
 }
-.md-volume { display: flex; align-items: flex-end; gap: 1px; height: 46px; margin: 9px var(--axis) 0 0; }
-.md-volume span { flex: 1 1 0; background: currentColor; opacity: .46; }
+.md-volume { display: flex; align-items: flex-end; gap: 0; height: 46px; margin: 9px var(--axis) 0 0; }
+.md-volume span { flex: 1 1 0; transform: scaleX(.77); background: currentColor; opacity: .46; }
 .md-day {
   padding-top: 19px;
   margin-top: 22px;
@@ -404,7 +405,9 @@
 .md-fokus .md-feature { box-shadow: 0 12px 40px #02091633; background: linear-gradient(125deg, #152940, var(--surface) 65%); }
 .md-fokus .md-numbers { margin-top: 18px; }
 .md-fokus .md-plot { height: clamp(210px, 37cqi, 365px); }
-.md-fokus .md-graph { filter: drop-shadow(0 3px 7px #3fa6ff22); }
+.md-fokus .md-graph:not(:has(.md-candle)) { filter: drop-shadow(0 3px 7px #3fa6ff22); }
+.md-fokus .md-range .md-chart-style button { min-width: 34px; }
+.md-fokus .md-plot.md-reading .md-readout { white-space: pre-wrap; text-align: center; }
 .md-fokus .md-range button { min-width: 45px; }
 .md-fokus .md-day { margin-top: 21px; }
 .md-fokus .md-list h2 { font-size: 20px; }
@@ -486,7 +489,7 @@
   .md-tools { flex-wrap: wrap; gap: 7px; padding-block: 9px 13px; }
   .md-filters { width: 100%; justify-content: flex-start; }
   .md-find { flex: 1; }
-  .md-desk .md-line { grid-template-columns: minmax(0, 1fr) 129px 74px; gap: 7px; padding-inline: 12px; }
+  .md-desk .md-line { grid-template-columns: minmax(0, 1fr) 129px 78px; gap: 7px; padding-inline: 12px; }
   .md-listed-price .split-flap { font-size: min(20px, calc(122px / var(--face-width))); }
   .md-listed-price { align-items: flex-end; flex-direction: column; gap: 3px; }
   .md-listed-price small { width: auto; font-size: 10px; line-height: 1; }
@@ -513,7 +516,8 @@
 }
 @container feature (max-width: 285px) {
   .md-range .md-kicker, .md-xaxis span:nth-child(2) { display: none; }
-  .md-range { justify-content: flex-end; }
+  .md-range { justify-content: flex-end; flex-wrap: wrap; }
+  .md-chart-style { margin-right: auto; }
   .md-stats { grid-template-columns: 1fr 1fr; }
   .md-stats div:nth-child(2) { text-align: right; }
   .md-stats div:last-child { display: none; }
@@ -604,4 +608,32 @@
 .market-desk-page .md-brand > svg { display: none; }
 .market-desk-page .md-brand::before {
   content: ""; height: 19px; width: 4px; background: var(--mark); border-radius: 2px;
+}
+
+/* Short laptop displays keep the quote, chart and timeframe in the same view. */
+@media (max-height: 880px) {
+  @container desk (min-width: 866px) {
+    .md-mast { min-height: 62px; }
+    .md-edition { min-height: 45px; }
+    .md-journal .md-edition { padding-block: 13px; }
+    .md-journal .md-edition h1 { font-size: 44px; }
+    .md-desk .md-index { padding-block: 11px; gap: 5px 8px; }
+    .md-desk .md-grid { gap: 14px; }
+    .md-parkett .md-grid { margin-top: 14px; }
+    .md-list-top { padding-top: 14px; }
+    .md-list-top h2 { font-size: 22px; }
+    .md-list .md-tools { padding-block: 10px 12px; }
+    .md-parkett .md-row, .md-fokus .md-row { min-height: 52px; padding-block: 6px; }
+    .md-parkett .md-scroll { max-height: clamp(264px, 44vh, 384px); }
+    .md-fokus .md-scroll { max-height: clamp(300px, 49vh, 430px); }
+    .md-feature { padding-block: 17px; }
+    .md-feature .md-numbers { margin-top: 13px; gap: 8px 18px; }
+    .md-feature .md-range { margin-block: 14px 17px; }
+    .md-parkett .md-plot { height: clamp(130px, 19.5vh, 172px); }
+    .md-fokus .md-plot { height: clamp(170px, 27vh, 245px); }
+    .md-feature .md-day { padding-top: 13px; margin-top: 15px; }
+    .md-feature .md-stats { margin-top: 12px !important; }
+    .md-feature .md-volume { height: 35px; }
+    .md-foot { padding-block: 13px; }
+  }
 }

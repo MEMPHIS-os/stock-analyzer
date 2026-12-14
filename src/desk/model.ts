@@ -6,7 +6,7 @@ export type DeskRange = '1d' | '5d' | '1mo' | '1y';
 export type DeskFilter = 'all' | 'watch' | 'index';
 export type DeskOrder = 'default' | 'gainers' | 'losers' | 'name';
 export type Locale = 'de' | 'en';
-export type Bar = Pick<OHLCVData, 'date' | 'close' | 'volume'>;
+export type Bar = Pick<OHLCVData, 'date' | 'close' | 'volume'> & Partial<Pick<OHLCVData, 'open' | 'high' | 'low'>>;
 
 export interface Instrument {
   symbol: string;
@@ -34,6 +34,7 @@ export interface Selection {
   query: string;
   symbol: string;
   range: DeskRange;
+  chart?: 'line' | 'candles';
 }
 
 export const benchmarks: Record<string, [string, string, string]> = {
@@ -133,4 +134,28 @@ export function axisDate(date: string | number, range: DeskRange, locale: Locale
     hour: withTime ? '2-digit' : undefined,
     minute: withTime ? '2-digit' : undefined,
   });
+}
+
+/** A chart with missing OHLC data stays a close-only line. Do not invent
+ * candles from the last price. The vertical scale includes every wick. */
+export function candleGeometry(bars: Bar[]) {
+  if (bars.length < 2) return null;
+  const valid = bars.every(b => {
+    const { open, high, low, close } = b;
+    return open != null && high != null && low != null && [open, high, low, close].every(Number.isFinite)
+      && low <= Math.min(open, close) && high >= Math.max(open, close);
+  });
+  if (!valid) return null;
+  const lo = Math.min(...bars.map(b => b.low!));
+  const hi = Math.max(...bars.map(b => b.high!));
+  const pad = (hi - lo) * .075 || Math.max(Math.abs(hi) * .002, .01);
+  const bottom = lo - pad;
+  const top = hi + pad;
+  const y = (v: number) => 100 * (top - v) / (top - bottom);
+  const width = Math.min(3.5, 68 / bars.length);
+  const points = bars.map((b, i) => ({
+    x: (i + .5) * 100 / bars.length, y: y(b.close), start: y(b.open!),
+    wickTop: y(b.high!), wickBottom: y(b.low!), direction: Math.sign(b.close - b.open!),
+  }));
+  return { top, bottom, points, width };
 }

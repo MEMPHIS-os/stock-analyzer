@@ -104,7 +104,12 @@ export default function MarketDesk() {
         if (closed) return;
         const bars = response.quotes
           .filter(bar => Number.isFinite(bar.close))
-          .map(({ date, close, volume }) => ({ date, close: close / divisor, volume }));
+          .map(({ date, open, high, low, close, volume }) => ({
+            date, close: close / divisor, volume,
+            open: open == null ? undefined : open / divisor,
+            high: high == null ? undefined : high / divisor,
+            low: low == null ? undefined : low / divisor,
+          }));
         setRangeData({ key: chartKey, bars });
         setRangeFailed(false);
       } catch {
