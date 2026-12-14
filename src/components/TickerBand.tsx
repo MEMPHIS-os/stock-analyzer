@@ -1,152 +1,121 @@
-import { useRef, useEffect, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useApp } from '../context';
 import { usePrice } from '../hooks/usePrice';
+import { formatQuotePercent } from '../formatters';
 import { SplitFlap } from './SplitFlap';
 
 export interface TickerItem {
   symbol: string;
   price: number;
-  change: number;
-  changePercent: number;
+  changePercent?: number | null;
   currency?: string;
 }
 
 interface TickerBandProps {
   items: TickerItem[];
+  hidden?: boolean;
 }
 
-function TickerSegment({ items, fp, onNavigate, splitFlap }: {
-  items: TickerItem[];
-  fp: (price: number | undefined | null, currency?: string) => string;
-  onNavigate: (symbol: string) => void;
-  splitFlap: boolean;
-}) {
-  return (
-    <>
-      {items.map((item, i) => {
-        const isPositive = item.change >= 0;
-        const pctStr = `${isPositive ? '+' : ''}${item.changePercent.toFixed(2)}%`;
-        return (
-          <span key={`${item.symbol}-${i}`} className="inline-flex items-center">
-            <span className="mx-3 w-1 h-1 rounded-full bg-border/30 shrink-0" />
-            <button
-              onClick={() => onNavigate(item.symbol)}
-              className="inline-flex items-center gap-1.5 hover:bg-dark-700/40 px-2 py-0.5 rounded-lg transition-all duration-200 cursor-pointer"
-              style={{ fontSize: '11px', lineHeight: '24px' }}
-            >
-              <span className="font-bold text-accent">{item.symbol}</span>
-              {splitFlap ? (
-                <SplitFlap
-                  value={fp(item.price, item.currency || 'USD')}
-                  size={16}
-                  tone="neutral"
-                />
-              ) : (
-                <span className="text-txt-secondary font-mono">
-                  {fp(item.price, item.currency || 'USD')}
-                </span>
-              )}
-              <span
-                className={`inline-flex items-center gap-0.5 font-semibold ${
-                  isPositive ? 'text-success' : 'text-danger'
-                }`}
-              >
-                {isPositive ? (
-                  <TrendingUp className="w-2.5 h-2.5" />
-                ) : (
-                  <TrendingDown className="w-2.5 h-2.5" />
-                )}
-                {splitFlap ? (
-                  <SplitFlap value={pctStr} size={16} tone={isPositive ? 'positive' : 'negative'} />
-                ) : (
-                  <>{pctStr}</>
-                )}
-              </span>
-            </button>
-          </span>
-        );
-      })}
-    </>
-  );
+/** One copy of each price. Move by a full quote and leave time to read it.
+ * No per-frame layout reads, cloned buttons or catch-up after a hidden tab. */
+function advance(lane: HTMLDivElement, forward: boolean, smooth: boolean) {
+  const end = lane.scrollWidth - lane.clientWidth;
+  if (end < 2) return;
+  const x = lane.scrollLeft;
+  const stops = Array.from(lane.children, node => (node as HTMLElement).offsetLeft);
+  const target = forward
+    ? x >= end - 1 ? 0 : stops.find(left => left > x + 1) ?? end
+    : x < 1 ? end : stops.reverse().find(left => left < x - 1) ?? 0;
+  lane.scrollTo({ left: target, behavior: smooth && Math.abs(target - x) <= lane.clientWidth ? 'smooth' : 'auto' });
 }
 
-export default function TickerBand({ items }: TickerBandProps) {
+export default function TickerBand({ items, hidden = false }: TickerBandProps) {
   const { fp } = usePrice();
-  const { splitFlapEnabled } = useApp();
+  const { splitFlapEnabled, locale } = useApp();
   const navigate = useNavigate();
-  const trackRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number>(0);
-  const posRef = useRef(0);
-  const pausedRef = useRef(false);
+  const lane = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [overflow, setOverflow] = useState(false);
+  const de = locale === 'de';
 
-  const handleNavigate = useCallback((symbol: string) => {
-    navigate(`/stock/${symbol}`);
-  }, [navigate]);
-
-  // JS-driven animation for pixel-perfect seamless scrolling
   useEffect(() => {
-    if (!items.length) return;
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
-    let lastTime = 0;
-    const speed = 50; // px per second
+  useEffect(() => {
+    const el = lane.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      // Compare with the whole strip, not the space left by the controls.
+      setOverflow(el.scrollWidth > el.parentElement!.clientWidth + 1);
+    });
+    observer.observe(el.parentElement!);
+    for (const child of el.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [items, splitFlapEnabled, locale]);
 
-    const tick = (time: number) => {
-      if (!trackRef.current) { rafRef.current = requestAnimationFrame(tick); return; }
-
-      if (lastTime === 0) lastTime = time;
-      const delta = (time - lastTime) / 1000;
-      lastTime = time;
-
-      if (!pausedRef.current) {
-        posRef.current -= speed * delta;
-
-        // Measure one segment (track has 3 copies) for seamless wrap
-        const segmentWidth = trackRef.current.scrollWidth / 3;
-        if (segmentWidth > 0 && Math.abs(posRef.current) >= segmentWidth) {
-          posRef.current += segmentWidth;
-        }
-
-        trackRef.current.style.transform = `translate3d(${posRef.current}px, 0, 0)`;
-      }
-
-      rafRef.current = requestAnimationFrame(tick);
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [items]);
+  useEffect(() => {
+    if (!overflow || paused || reduced || hidden) return;
+    const id = window.setInterval(() => {
+      const el = lane.current;
+      if (!el || document.hidden || el.parentElement?.matches(':hover, :focus-within')) return;
+      advance(el, true, true);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [overflow, paused, reduced, hidden]);
 
   if (!items.length) return null;
+  const toggleLabel = paused
+    ? de ? 'Ticker starten' : 'Play ticker'
+    : de ? 'Ticker anhalten' : 'Pause ticker';
+
+  function step(next: boolean) {
+    if (lane.current) advance(lane.current, next, !reduced);
+  }
 
   return (
-    <div
-      className="border-b overflow-hidden shrink-0 relative h-7"
-      style={{
-        background: 'var(--glass-bg)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        borderColor: 'var(--glass-border)',
-      }}
-      onMouseEnter={() => { pausedRef.current = true; }}
-      onMouseLeave={() => { pausedRef.current = false; }}
-    >
-      {/* Fade edges */}
-      <div className="absolute left-0 top-0 bottom-0 w-8 z-10 pointer-events-none" style={{ background: 'linear-gradient(to right, rgb(var(--color-bg-900)), transparent)' }} />
-      <div className="absolute right-0 top-0 bottom-0 w-8 z-10 pointer-events-none" style={{ background: 'linear-gradient(to left, rgb(var(--color-bg-900)), transparent)' }} />
-
-      <div
-        ref={trackRef}
-        className="flex items-center h-full whitespace-nowrap"
-        style={{ width: 'max-content', willChange: 'transform' }}
-      >
-        {[0, 1, 2].map((copy) => (
-          <div key={copy} className="inline-flex items-center shrink-0">
-            <TickerSegment items={items} fp={fp} onNavigate={handleNavigate} splitFlap={splitFlapEnabled} />
-          </div>
-        ))}
+    <div className="quote-strip" role="region" aria-label={de ? 'Kursticker' : 'Price ticker'}>
+      <div className="quote-lane" ref={lane} onTouchStart={() => setPaused(true)}>
+        {items.map(item => {
+          const price = fp(item.price, item.currency);
+          const pct = item.changePercent;
+          const tone = pct == null || !Number.isFinite(pct) || pct === 0
+            ? 'neutral' : pct > 0 ? 'positive' : 'negative';
+          return (
+            <button key={item.symbol} type="button" className="quote-item"
+              onClick={() => navigate('/stock/' + encodeURIComponent(item.symbol))}>
+              <b>{item.symbol}</b>
+              {splitFlapEnabled && price !== '—'
+                ? <SplitFlap value={price} size={19} />
+                : <span>{price}</span>}
+              {splitFlapEnabled && Number.isFinite(pct)
+                ? <SplitFlap value={formatQuotePercent(pct, locale)} size={17} tone={tone} />
+                : <span className={'quote-' + tone}>{formatQuotePercent(pct, locale)}</span>}
+            </button>
+          );
+        })}
       </div>
+      {overflow && (
+        <div className="quote-controls">
+          <button type="button" onClick={() => step(false)} aria-label={de ? 'Zurück' : 'Previous'}>
+            <ChevronLeft size={15} />
+          </button>
+          {!reduced && (
+            <button type="button" aria-label={toggleLabel} title={toggleLabel} onClick={() => setPaused(p => !p)}>
+              {paused ? <Play size={13} /> : <Pause size={13} />}
+            </button>
+          )}
+          <button type="button" onClick={() => step(true)} aria-label={de ? 'Weiter' : 'Next'}>
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -67,7 +67,10 @@ function AppShell() {
   // Load ticker data
   useEffect(() => {
     let cancelled = false;
+    let pending = false;
     const load = async () => {
+      if (pending) return;
+      pending = true;
       try {
         const data = await fetchQuotes(TICKER_SYMBOLS);
         if (!cancelled) {
@@ -75,13 +78,16 @@ function AppShell() {
             data.map((q) => ({
               symbol: q.symbol,
               price: q.regularMarketPrice,
-              change: q.regularMarketChange ?? 0,
-              changePercent: q.regularMarketChangePercent ?? 0,
+              changePercent: q.regularMarketChangePercent,
               currency: q.currency,
             }))
           );
         }
-      } catch {}
+      } catch {
+        // Preserve the last successful quote strip during a temporary outage.
+      } finally {
+        pending = false;
+      }
     };
     load();
     const iv = setInterval(load, 30_000);
@@ -136,13 +142,13 @@ function AppShell() {
   return (
     <div className="h-screen flex flex-col overflow-hidden app-bg">
       <UpdateBanner />
-      <div className={`transition-all duration-300 overflow-hidden ${tickerHidden ? 'h-0' : 'h-7'}`}>
-        <TickerBand items={tickerItems} />
+      <div className={`motion-safe:transition-[height] duration-200 shrink-0 overflow-hidden ${tickerHidden || !tickerItems.length ? 'h-0 invisible' : 'h-9'}`}>
+        <TickerBand items={tickerItems} hidden={tickerHidden} />
       </div>
       <Header />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-4 lg:p-6 pb-18 md:pb-4 lg:pb-6 relative">
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto p-4 lg:p-6 pb-20 md:pb-4 lg:pb-6 relative">
           <ErrorBoundary key={location.pathname}>
             <Suspense fallback={<LoadingSpinner text={t('general.loading')} />}>
               <div className="animate-page-enter">

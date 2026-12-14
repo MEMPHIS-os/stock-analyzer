@@ -262,7 +262,7 @@ export default function StockDetail() {
   const [activeTab, setActiveTab] = useState<TabType>(isIndex ? 'constituents' : 'fundamentals');
   const [loadingQuote, setLoadingQuote] = useState(true);
   const [loadingChart, setLoadingChart] = useState(true);
-  const [error, setError] = useState('');
+  const [quoteFailed, setQuoteFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [yoyEnabled, setYoyEnabled] = useState(false);
   const [logScale, setLogScale] = useState(false);
@@ -385,31 +385,43 @@ export default function StockDetail() {
     enabled: yoyEnabled,
   });
 
-  // Load quote
+  // Keep the initial fetch and refreshes in the same lifetime. A slow
+  // response for the last symbol must never overwrite the new detail price.
   useEffect(() => {
     let cancelled = false;
+    let timer: number | undefined;
+    setQuote(null);
     setLoadingQuote(true);
-    setError('');
+    setQuoteFailed(false);
 
-    fetchQuote(symbol)
-      .then((data) => {
-        if (!cancelled) setQuote(data);
-      })
-      .catch(() => {
-        if (!cancelled) setError('Kursdaten konnten nicht geladen werden.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingQuote(false);
-      });
+    async function refresh(initial: boolean) {
+      try {
+        const data = await fetchQuote(symbol);
+        if (!cancelled) {
+          setQuote(data);
+          setQuoteFailed(false);
+        }
+      } catch {
+        if (!cancelled && initial) setQuoteFailed(true);
+      } finally {
+        if (!cancelled) {
+          setLoadingQuote(false);
+          timer = window.setTimeout(() => refresh(false), 30_000);
+        }
+      }
+    }
 
+    void refresh(true);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [symbol]);
 
   // Load fundamentals (for earnings markers + PDF report)
   useEffect(() => {
     let cancelled = false;
+    setFundamentals(null);
     fetchFundamentals(symbol)
       .then((data) => { if (!cancelled) setFundamentals(data); })
       .catch(() => {});
@@ -503,20 +515,12 @@ export default function StockDetail() {
     setCompareSymbols((prev) => prev.filter((x) => x !== sym));
   }, []);
 
-  // Auto-refresh quote every 30s
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const data = await fetchQuote(symbol);
-        setQuote(data);
-      } catch {}
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [symbol]);
-
   // Fetch news count for badge
   useEffect(() => {
-    fetchNews(symbol).then((items) => setNewsCount(items.length)).catch(() => {});
+    let cancelled = false;
+    setNewsCount(null);
+    fetchNews(symbol).then(items => { if (!cancelled) setNewsCount(items.length); }).catch(() => {});
+    return () => { cancelled = true; };
   }, [symbol]);
 
   // Animated tab indicator
@@ -657,13 +661,15 @@ export default function StockDetail() {
     });
   }
 
-  if (error) {
+  if (quoteFailed) {
     return (
       <div className="flex flex-col items-center justify-center py-24">
         <AlertCircle className="w-12 h-12 text-danger mb-4" />
-        <p className="text-txt-primary font-medium">{error}</p>
+        <p className="text-txt-primary font-medium">
+          {locale === 'de' ? 'Kursdaten konnten nicht geladen werden.' : 'Unable to load quote.'}
+        </p>
         <p className="text-sm text-txt-secondary mt-1">
-          Prüfe, ob das Symbol "{symbol}" korrekt ist.
+          {locale === 'de' ? `Symbol „${symbol}“ prüfen. Neuer Versuch in 30 Sekunden.` : `Check symbol “${symbol}”. Retrying in 30 seconds.`}
         </p>
       </div>
     );
@@ -1027,7 +1033,7 @@ export default function StockDetail() {
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <StockOverview quote={quote} />
+      <StockOverview key={quote.symbol} quote={quote} />
 
       {/* Chart controls */}
       <div className="flex flex-wrap items-center gap-4 py-2">

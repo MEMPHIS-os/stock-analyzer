@@ -26,7 +26,7 @@ import {
   fetchHeatmap,
 } from '../api';
 import type { ScreenerStock, CalendarEvent, HeatmapStock } from '../api';
-import { formatPercent, formatChange } from '../formatters';
+import { formatQuotePercent, formatLevel, formatPercent } from '../formatters';
 import { usePrice } from '../hooks/usePrice';
 import { usePortfolio } from '../hooks/usePortfolio';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -468,6 +468,8 @@ export default function Dashboard() {
   const [sectorQuotes, setSectorQuotes] = useState<QuoteData[]>([]);
   const [screenerStocks, setScreenerStocks] = useState<ScreenerStock[]>([]);
   const [loading, setLoading] = useState(true);
+  const [partial, setPartial] = useState(false);
+  const [reload, setReload] = useState(0);
 
   const needsSectors = widgets.some((w) => w.type === 'sectorPerformance' && w.visible);
   const needsGainersLosers = widgets.some(
@@ -477,44 +479,41 @@ export default function Dashboard() {
   useEffect(() => {
     let cancelled = false;
 
-    async function load() {
+    setPartial(false);
+    const symbols = watchlist.map(w => w.symbol);
+    const failed = () => { if (!cancelled) setPartial(true); };
+
+    // The screener, sparklines and sectors are independent. None of them
+    // should gate first paint or discard a good quote on a partial outage.
+    async function receive<T>(request: Promise<T>, apply: (data: T) => void) {
       try {
-        const [idxData, wlData, sparks, ...extraResults] = await Promise.all([
-          fetchQuotes(MARKET_OVERVIEW_INDICES),
-          fetchQuotes(watchlist.map((w) => w.symbol)),
-          fetchSparklines([...MARKET_OVERVIEW_INDICES, ...watchlist.map((w) => w.symbol)]),
-          ...(needsSectors ? [fetchQuotes(SECTOR_ETFS)] : []),
-          ...(needsGainersLosers ? [fetchScreener()] : []),
-        ]);
-
-        if (!cancelled) {
-          setIndices(idxData);
-          setWatchlistQuotes(wlData);
-          setSparklines(sparks);
-
-          let resultIdx = 0;
-          const extraQuotes: QuoteData[] = needsSectors ? (extraResults[resultIdx++] as QuoteData[] || []) : [];
-          const screenerData: ScreenerStock[] = needsGainersLosers ? (extraResults[resultIdx] as ScreenerStock[] || []) : [];
-
-          if (needsSectors) {
-            setSectorQuotes(extraQuotes.filter((q) => SECTOR_ETFS.includes(q.symbol)));
-          }
-
-          if (needsGainersLosers) {
-            setScreenerStocks(screenerData);
-          }
-        }
+        const data = await request;
+        if (!cancelled) apply(data);
       } catch {
-      } finally {
-        if (!cancelled) setLoading(false);
+        failed();
       }
     }
 
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [watchlist, needsSectors, needsGainersLosers]);
+    // Never leave a removed watchlist symbol behind if the next fetch fails.
+    setWatchlistQuotes(previous => previous.filter(q => symbols.includes(q.symbol)));
+    const indicesRequest = receive(fetchQuotes(MARKET_OVERVIEW_INDICES), quotes => {
+      if (!quotes.length) failed();
+      else setIndices(quotes);
+    });
+    const watchlistRequest = receive(fetchQuotes(symbols), quotes => {
+      if (symbols.length && !quotes.length) failed();
+      else setWatchlistQuotes(quotes);
+    });
+    void Promise.all([indicesRequest, watchlistRequest]).then(() => {
+      if (!cancelled) setLoading(false);
+    });
+    void receive(fetchSparklines([...MARKET_OVERVIEW_INDICES, ...symbols]), setSparklines);
+    if (needsSectors) {
+      void receive(fetchQuotes(SECTOR_ETFS), data => setSectorQuotes(data.filter(q => SECTOR_ETFS.includes(q.symbol))));
+    }
+    if (needsGainersLosers) void receive(fetchScreener(), setScreenerStocks);
+    return () => { cancelled = true; };
+  }, [watchlist, needsSectors, needsGainersLosers, reload]);
 
   // ─── Portfolio snapshot (hero) ───
 
@@ -788,6 +787,15 @@ export default function Dashboard() {
         t={t}
       />
 
+      {partial && (
+        <div role="status" className="card flex flex-wrap items-center justify-between gap-2 py-3 px-4 text-sm">
+          <span>{locale === 'de' ? 'Einige Marktdaten fehlen oder sind veraltet.' : 'Some market data is missing or outdated.'}</span>
+          <button type="button" className="btn-ghost px-3 py-1" onClick={() => setReload(n => n + 1)}>
+            {locale === 'de' ? 'Erneut laden' : 'Retry'}
+          </button>
+        </div>
+      )}
+
       {/* Widgets in configured order and size */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Edit mode with nothing on the board: keep an affordance to add widgets */}
@@ -901,14 +909,14 @@ function MarketOverviewSection({
                   </div>
                 </div>
                 <div className="text-xl font-bold font-mono text-txt-primary mt-2 tracking-tight tabular-nums">
-                  <Price value={idx.regularMarketPrice} currency={idx.currency} size={18} />
+                  <Price value={idx.regularMarketPrice} points size={18} />
                 </div>
                 <div className="flex items-center gap-2 mt-1.5">
                   <span className={`text-xs font-mono font-semibold px-1.5 py-0.5 rounded-md ${isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
-                    {formatPercent(idx.regularMarketChangePercent)}
+                    {formatQuotePercent(idx.regularMarketChangePercent, locale)}
                   </span>
                   <span className={`text-[11px] font-mono ${isPositive ? 'text-success/75' : 'text-danger/75'}`}>
-                    {formatChange(idx.regularMarketChange)}
+                    {idx.regularMarketChange > 0 ? '+' : ''}{formatLevel(idx.regularMarketChange, locale)}
                   </span>
                 </div>
               </div>
@@ -1139,7 +1147,7 @@ function WatchlistTableSection({
           <p className="text-sm text-txt-muted mt-1">{t('dashboard.searchHint')}</p>
         </div>
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border/10">
@@ -1186,6 +1194,7 @@ function WatchlistTableSection({
                       <Price
                         value={q.regularMarketPrice}
                         currency={q.currency}
+                        points={q.quoteType === 'INDEX' || q.symbol.startsWith('^')}
                         size={13}
                         className="text-sm font-mono text-txt-primary font-medium"
                         flapClassName="justify-end"
@@ -1193,7 +1202,7 @@ function WatchlistTableSection({
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <span className={`text-sm font-mono font-semibold ${isPositive ? 'badge-success' : 'badge-danger'}`}>
-                        {formatPercent(q.regularMarketChangePercent)}
+                        {formatQuotePercent(q.regularMarketChangePercent, locale)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right hidden md:table-cell">

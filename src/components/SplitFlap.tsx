@@ -38,6 +38,8 @@ export const SplitFlap = memo(function SplitFlap({
   const parts = flapParts(value.padStart(minLength));
   const style = {
     '--flap-h': Math.max(12, size) + 'px',
+    // Conservative width in em for fitting long quotes in narrow containers.
+    '--face-width': .4 + parts.reduce((w, p) => w + (p.digit ? .76 : .4 * p.text.length + .08), 0),
     '--flip-time': Math.max(0, flipDurationMs) + 'ms',
   } as CSSProperties;
 
