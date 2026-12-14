@@ -101,7 +101,7 @@ function AppShell() {
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) return;
+      if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=true]')) return;
 
       if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
         e.preventDefault();

@@ -1,7 +1,8 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { SplitFlap } from '../components/SplitFlap';
+import type { FlapSpeed } from '../context';
 import { formatLevel, formatQuotePercent } from '../formatters';
-import { axisDate, breadth, candleGeometry, dayPosition, deskModes, lineGeometry } from './model';
+import { axisDate, breadth, candleGeometry, dayPosition, deskModes, lineGeometry, nearestBar } from './model';
 import type { Bar, DeskRange, Instrument, Locale, Selection } from './model';
 import './desk.css';
 
@@ -17,6 +18,8 @@ export interface DeskProps {
   warning: string;
   demo?: boolean;
   paused?: boolean;
+  speed?: FlapSpeed;
+  onSpeed?: (speed: FlapSpeed) => void;
   update: (next: Partial<Selection>) => void;
   refresh: () => void;
   open: (symbol: string) => void;
@@ -104,6 +107,25 @@ function DeskHeader({ p }: { p: DeskProps }) {
           title={refreshText} disabled={p.busy}><Icon name="refresh" /></button>
       </div>
     </header>
+  );
+}
+
+function MotionPicker({ p }: { p: DeskProps }) {
+  const de = p.locale === 'de';
+  const label = de ? 'Ziffernwechsel' : 'Digit motion';
+  return (
+    <div className="md-motion">
+      <label>
+        <span>{label}</span>
+        <select value={p.speed ?? 'classic'} aria-label={label}
+          onChange={event => p.onSpeed?.(event.currentTarget.value as FlapSpeed)}>
+          <option value="classic">{de ? 'Klassisch' : 'Classic'}</option>
+          <option value="fast">{de ? 'Schnell' : 'Fast'}</option>
+          <option value="still">{de ? 'Statisch' : 'Still'}</option>
+        </select>
+      </label>
+      <span>{de ? 'Bewegung reduziert' : 'Reduced motion'}</span>
+    </div>
   );
 }
 
@@ -250,7 +272,7 @@ function Plot({ p, candles }: { p: DeskProps; candles: ReturnType<typeof candleG
   }
   function pointer(event: PointerEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width) showCursor(event.currentTarget, Math.round((event.clientX - rect.left) / rect.width * (count - 1)));
+    if (rect.width) showCursor(event.currentTarget, nearestBar((event.clientX - rect.left) / rect.width, count, !!candles));
   }
   function keys(event: KeyboardEvent<HTMLDivElement>) {
     const el = event.currentTarget;
@@ -303,7 +325,7 @@ function Plot({ p, candles }: { p: DeskProps; candles: ReturnType<typeof candleG
         <div className="md-volume" title={de ? 'Handelsvolumen' : 'Trading volume'}>
           {bars.map((bar, i) => (
             <span key={i} style={{ height: Math.max(0, (bar.volume || 0) * 100 / volumeMax) + '%' }}
-              className={tone(bar.close - bars[Math.max(0, i - 1)].close)} />
+              className={tone(candles?.points[i].direction ?? (bar.close - bars[Math.max(0, i - 1)].close))} />
           ))}
         </div>
       )}
@@ -438,12 +460,13 @@ export function DeskView(p: DeskProps) {
   const title = floor ? de ? 'Klassische Anzeigetafel' : 'Classic departure board'
     : journal ? de ? 'Marktjournal' : 'Market journal' : de ? 'Kursanalyse' : 'Price analysis';
   return (
-    <div className={'md-desk md-' + mode} data-mode={mode}>
+    <div className={'md-desk md-' + mode} data-mode={mode} data-flap-speed={p.speed}>
       <DeskHeader p={p} />
       {p.warning && <div className="md-warning" role="status">{p.warning}</div>}
       <div className="md-body">
         <div className="md-edition">
           <h1>{title}</h1>
+          {floor && p.onSpeed && <MotionPicker p={p} />}
           <span>{date}</span>
         </div>
         {mode !== 'fokus' && <IndexStrip p={p} />}

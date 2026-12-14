@@ -15,7 +15,7 @@ function initialSelection(): Selection {
 }
 
 export default function MarketDesk() {
-  const { watchlist, locale } = useApp();
+  const { watchlist, locale, flapSpeed, setFlapSpeed } = useApp();
   const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState(initialSelection);
@@ -141,6 +141,7 @@ export default function MarketDesk() {
   return (
     <div ref={root} className="market-desk-page">
       <DeskView rows={rows} list={list} current={current} selection={selection} locale={locale}
+        speed={flapSpeed} onSpeed={setFlapSpeed}
         time={lastRead?.toLocaleTimeString(de ? 'de-DE' : 'en-GB') ?? ''}
         history={rangeData?.key === chartKey ? rangeData.bars : null}
         busy={busy} warning={warning} update={update} refresh={() => setRefresh(n => n + 1)}

@@ -108,6 +108,14 @@ export function lineGeometry(values: number[]) {
   return { path, points, bottom, top };
 }
 
+/** A candle fills one equally sized interval. The line instead connects
+ * samples whose first and last points lie on the two chart boundaries. */
+export function nearestBar(fraction: number, count: number, candles: boolean) {
+  const relative = Math.min(1, Math.max(0, fraction));
+  const index = candles ? Math.floor(relative * count) : Math.round(relative * (count - 1));
+  return Math.max(0, Math.min(count - 1, index));
+}
+
 export function breadth(rows: Instrument[]) {
   const rising = rows.filter(q => q.pct > 0 && Number.isFinite(q.pct)).length;
   const falling = rows.filter(q => q.pct < 0 && Number.isFinite(q.pct)).length;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DeskView } from './DeskView';
 import type { Selection } from './model';
-import { asMode, axisDate, breadth, candleGeometry, dayPosition, deskModes, instrument, lineGeometry, visibleRows } from './model';
+import { asMode, axisDate, breadth, candleGeometry, dayPosition, deskModes, instrument, lineGeometry, nearestBar, visibleRows } from './model';
 import type { QuoteData } from '../types';
 
 const selection: Selection = { mode: 'parkett', group: 'all', order: 'default', symbol: 'ABC', query: '', range: '1d' };
@@ -61,6 +61,16 @@ describe('market desk', () => {
     expect(asMode('obsolete')).toBe('parkett');
   });
 
+  it('matches pointer positions to candle intervals or line samples and clamps the edges', () => {
+    expect(nearestBar(.2, 4, true)).toBe(0);
+    expect(nearestBar(.2, 4, false)).toBe(1);
+    expect(nearestBar(.25, 4, true)).toBe(1);
+    expect(nearestBar(.8, 4, true)).toBe(3);
+    expect(nearestBar(1, 4, true)).toBe(3);
+    expect(nearestBar(-1, 4, true)).toBe(0);
+    expect(nearestBar(1.02, 4, false)).toBe(3);
+  });
+
   it('plots high and low wicks and falls back to a line for partial OHLC data', () => {
     const bars = [
       { date: 1, open: 100, close: 110, low: 90, high: 115, volume: 420 },
@@ -83,11 +93,13 @@ describe('market desk', () => {
         const html = renderToStaticMarkup(
           <DeskView rows={rows} list={rows} current={abc} selection={{ ...selection, mode }}
             history={[{ date: 1, open: 123, high: 126, low: 122, close: 124, volume: 420 }, { date: 2, open: 124, high: 125, low: 123, close: 124.5, volume: 440 }]}
-            busy={false} time="13:02" locale={locale} warning=""
+            busy={false} time="13:02" locale={locale} warning="" speed="fast" onSpeed={() => {}}
             refresh={() => {}} open={() => {}} update={() => {}} />
         );
         expect(html).toContain('role="slider"');
         expect(html).toContain(locale === 'de' ? '124,50' : '124.50');
+        expect(html.includes('md-motion')).toBe(mode === 'parkett');
+        expect(html).toContain('data-flap-speed="fast"');
         expect(html.includes('split-flap-tone-accent')).toBe(mode === 'parkett');
         expect(html.includes('md-balance')).toBe(mode === 'journal');
         expect(html.includes('md-volume')).toBe(mode === 'fokus');
