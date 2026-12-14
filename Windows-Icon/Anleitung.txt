@@ -1,0 +1,24 @@
+﻿StockAnalyzer Pro · Symbol für Windows
+
+Einrichten
+1. Klicke im Explorer mit der rechten Maustaste auf die ZIP-Datei und wähle „Alle extrahieren“.
+2. Öffne den entpackten Ordner und starte „Icon einrichten.cmd“ per Doppelklick.
+3. Im Fenster siehst du die geänderten Verknüpfungen. Falls das alte Symbol auf dem Desktop noch zu sehen ist, drücke dort F5.
+
+Rückgängig machen
+Starte „Icon wiederherstellen.cmd“ im selben Ordner. Das Programm stellt die vorherigen Symbole einzeln wieder her. Verknüpfungen, deren Symbol du danach selbst verändert hast, lässt es in Ruhe. Bewahre die ZIP-Datei für diesen Schritt auf.
+
+Was sich ändert
+Die Einrichtung läuft offline für dein Windows-Konto und benötigt keine Administratorrechte. Sie prüft vorhandene Verknüpfungen auf dem Desktop, im Startmenü und im Ordner für angeheftete Taskleisten-Verknüpfungen. Nur lokale Verknüpfungen mit passendem Namen und passendem StockAnalyzer-Programmziel kommen infrage.
+
+Das Programm speichert die ICO-Datei und den bisherigen Symbolpfad pro Verknüpfung in %LOCALAPPDATA%\StockAnalyzer-Icon. Lass diesen Ordner bestehen. Das Startziel, die App, deine Einstellungen und das Portfolio bleiben unverändert.
+
+Das laufende App-Fenster und von Windows verwaltete Anheftungen können weiterhin das eingebettete Symbol der installierten Version zeigen. Das vollständige App-Symbol ist im separaten Quellcode-Branch stockanalyzer-icon für einen künftigen Windows-Build vorbereitet.
+
+Wenn Windows Skripte blockiert oder keine passende Verknüpfung gefunden wird
+1. Kopiere „Dateien\StockAnalyzer.ico“ dauerhaft an einen Ort deiner Wahl, etwa in deinen Bilderordner.
+2. Öffne per Rechtsklick auf die StockAnalyzer-Verknüpfung „Eigenschaften“.
+3. Wähle im Reiter „Verknüpfung“ die Schaltfläche „Anderes Symbol…“, dann „Durchsuchen…“.
+4. Wähle deine gespeicherte ICO-Datei und bestätige mit „OK“ und „Übernehmen“.
+
+Das Paket enthält die zwei Startdateien, das lesbare Windows-Skript „Dateien\Icon.js“ und die ICO-Datei mit elf Größen von 16 bis 256 Pixeln.
