@@ -413,6 +413,14 @@ function DashboardHero({
         )}
 
         <button
+          type="button"
+          onClick={() => navigate('/kurstafel')}
+          className="flex items-center gap-2 rounded-xl bg-accent px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover"
+        >
+          <Grid3x3 size={15} />
+          {locale === 'de' ? 'Kurstafel' : 'Price board'}
+        </button>
+        <button
           onClick={onToggleEdit}
           className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 ${
             editMode

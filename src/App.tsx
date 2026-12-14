@@ -20,6 +20,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { fetchQuotes } from './api';
 import { useMarketAlerts, loadMarketAlertsEnabled } from './hooks/useMarketAlerts';
 
+const MarketDesk = lazy(() => import('./pages/MarketDesk'));
 const Heatmap = lazy(() => import('./pages/Heatmap'));
 const Screener = lazy(() => import('./pages/Screener'));
 const MultiChart = lazy(() => import('./pages/MultiChart'));
@@ -41,6 +42,7 @@ function AppShell() {
   const [tickerItems, setTickerItems] = useState<TickerItem[]>([]);
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
+  const onDesk = location.pathname === '/kurstafel';
   const [tickerHidden, setTickerHidden] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const {
@@ -58,6 +60,9 @@ function AppShell() {
 
   // Auto-close sidebar on mobile when route changes
   useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    setTickerHidden(false);
+    setShowScrollTop(false);
     const isMobile = window.matchMedia('(max-width: 1023px)').matches;
     if (isMobile) {
       setSidebarOpen(false);
@@ -148,12 +153,13 @@ function AppShell() {
       <Header />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto p-4 lg:p-6 pb-20 md:pb-4 lg:pb-6 relative">
+        <main ref={mainRef} className={`flex-1 min-w-0 overflow-y-auto relative ${onDesk ? 'pb-14 md:pb-0' : 'p-4 lg:p-6 pb-20 md:pb-4 lg:pb-6'}`}>
           <ErrorBoundary key={location.pathname}>
             <Suspense fallback={<LoadingSpinner text={t('general.loading')} />}>
-              <div className="animate-page-enter">
+              <div className={onDesk ? 'h-full' : 'animate-page-enter'}>
                 <Routes>
                   <Route path="/" element={<Dashboard />} />
+                  <Route path="/kurstafel" element={<MarketDesk />} />
                   <Route path="/stock/:symbol" element={<StockDetail />} />
                   <Route path="/compare" element={<ComparisonView />} />
                   <Route path="/heatmap" element={<Heatmap />} />

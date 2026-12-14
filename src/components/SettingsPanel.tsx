@@ -364,6 +364,10 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
                 </span>
               </div>
             </button>
+            <button type="button" className="mt-2 text-xs font-medium text-txt-primary underline underline-offset-4"
+              onClick={() => { onClose(); navigate('/kurstafel'); }}>
+              {de ? 'Kurstafel öffnen · Parkett, Fokus und Journal' : 'Open price board · Floor, Focus and Journal'}
+            </button>
           </div>
 
           {/* Shortcuts */}

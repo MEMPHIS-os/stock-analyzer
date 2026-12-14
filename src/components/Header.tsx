@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  BarChart3,
+  PanelsTopLeft,
   LayoutDashboard,
   GitCompareArrows,
   PanelLeftOpen,
@@ -47,6 +47,7 @@ export default function Header() {
 
   const primaryNav = [
     { path: '/', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { path: '/kurstafel', label: locale === 'de' ? 'Kurstafel' : 'Price board', icon: PanelsTopLeft },
     { path: '/screener', label: t('nav.screener'), icon: SlidersHorizontal },
     { path: '/funds', label: t('nav.funds'), icon: PiggyBank },
     { path: '/portfolio', label: t('nav.portfolio'), icon: Briefcase },
@@ -67,7 +68,7 @@ export default function Header() {
   const moreIsActive = moreNav.some((item) => location.pathname === item.path);
 
   return (
-    <header className="h-12 md:h-14 border-b flex items-center px-2 md:px-4 gap-2 md:gap-4 shrink-0 z-40 relative"
+    <header className="h-12 md:h-14 border-b flex items-center px-2 md:px-4 gap-2 xl:gap-3 shrink-0 z-40 relative"
       style={{
         background: 'var(--glass-bg)',
         backdropFilter: 'blur(20px) saturate(180%)',
@@ -88,6 +89,7 @@ export default function Header() {
           </div>
           <button
             onClick={() => setMobileSearchOpen(false)}
+            aria-label={locale === 'de' ? 'Schließen' : 'Close'}
             className="btn-ghost p-2 shrink-0"
           >
             <X className="w-5 h-5" />
@@ -99,7 +101,7 @@ export default function Header() {
       <button
         onClick={() => setSidebarOpen(!sidebarOpen)}
         className="hidden md:flex btn-ghost p-2 items-center justify-center"
-        title={sidebarOpen ? 'Sidebar schließen' : 'Sidebar öffnen'}
+        title={locale === 'de' ? sidebarOpen ? 'Sidebar schließen' : 'Sidebar öffnen' : sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
       >
         {sidebarOpen ? (
           <PanelLeftClose className="w-5 h-5" />
@@ -108,24 +110,31 @@ export default function Header() {
         )}
       </button>
 
-      <Link to="/" className="flex items-center gap-2 shrink-0 group">
-        <div className="relative">
-          <BarChart3 className="w-5 h-5 md:w-6 md:h-6 text-accent transition-transform duration-200 group-hover:scale-110" />
-          <div className="absolute inset-0 blur-lg bg-accent/20 rounded-full scale-150 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        </div>
-        <span className="font-bold text-base md:text-lg hidden sm:block text-gradient-warm">
+      <Link to="/" className="flex items-center gap-2 shrink-0 group" aria-label="StockAnalyzer Pro">
+        <svg width="30" height="30" viewBox="0 0 36 36" className="text-accent" aria-hidden="true">
+          <rect x="0" y="0" width="36" height="36" rx="9" fill="currentColor" />
+          <path d="M7 24V15L13 11V24ZM15 27V12L21 8V23ZM23 24V15L29 11V20Z" fill="#fff" />
+        </svg>
+        <span className="font-bold text-base hidden sm:block md:hidden lg:block tracking-tight text-txt-primary">
           StockAnalyzer
         </span>
       </Link>
+      <Link to="/kurstafel" className="md:hidden btn-ghost flex items-center gap-1 px-2 py-2 text-xs">
+        <PanelsTopLeft size={16} />
+        {locale === 'de' ? 'Kurstafel' : 'Price board'}
+      </Link>
 
-      <nav className="hidden md:flex items-center gap-0.5 ml-4">
+      <nav className="hidden md:flex items-center gap-0.5 shrink-0">
         {primaryNav.map((item) => {
           const isActive = location.pathname === item.path;
           return (
             <Link
               key={item.path}
               to={item.path}
-              className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 group/nav ${
+              title={item.label}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 group/nav ${
                 isActive
                   ? 'text-accent bg-accent/10 shadow-glow-sm'
                   : 'text-txt-secondary hover:text-txt-primary hover:bg-dark-600/50'
@@ -134,7 +143,7 @@ export default function Header() {
               <item.icon
                 className={`w-4 h-4 transition-transform duration-200 group-hover/nav:scale-110 group-hover/nav:-translate-y-px ${isActive ? 'text-accent' : ''}`}
               />
-              {item.label}
+              <span className="hidden xl:inline">{item.label}</span>
               {isActive && <span className="nav-underline" aria-hidden="true" />}
             </Link>
           );
@@ -178,7 +187,7 @@ export default function Header() {
       </nav>
 
       {/* Desktop search */}
-      <div className="hidden md:flex flex-1 justify-center px-4">
+      <div className="hidden md:flex flex-1 min-w-0 justify-center px-1">
         <SearchBar />
       </div>
 
@@ -187,7 +196,7 @@ export default function Header() {
       <button
         onClick={() => setMobileSearchOpen(true)}
         className="md:hidden btn-ghost p-2"
-        title="Search"
+        title={locale === 'de' ? 'Suchen' : 'Search'}
       >
         <Search className="w-5 h-5" />
       </button>
@@ -218,7 +227,7 @@ export default function Header() {
         </button>
       </div>
 
-      <div className="shrink-0 text-xs text-txt-muted hidden lg:flex items-center gap-1.5">
+      <div className="shrink-0 text-xs text-txt-secondary hidden 2xl:flex items-center gap-1.5">
         <div className="live-dot" />
         {t('header.dataVia')}
       </div>
