@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context';
 import { fetchQuotes, fetchSparklines } from '../api';
-import { formatPercent } from '../formatters';
+import { formatLevel, formatQuotePercent } from '../formatters';
 import { usePrice } from '../hooks/usePrice';
 import type { QuoteData, WatchlistItem } from '../types';
 
@@ -180,6 +180,7 @@ function WatchlistRow({
   onRemove,
   onOpenMenu,
   fpSidebar,
+  locale,
   flash,
   flashKey,
 }: {
@@ -197,6 +198,7 @@ function WatchlistRow({
   onRemove: (symbol: string) => void;
   onOpenMenu: (item: WatchlistItem, e: React.MouseEvent) => void;
   fpSidebar: (price: number | undefined | null, currency?: string) => string;
+  locale: 'de' | 'en';
   flash?: 'positive' | 'negative' | undefined;
   flashKey?: number;
 }) {
@@ -242,7 +244,7 @@ function WatchlistRow({
           <span className="font-mono font-semibold text-sm text-txt-primary">
             {item.symbol}
           </span>
-          {change != null &&
+          {change != null && Number.isFinite(change) && change !== 0 &&
             (isPositive ? (
               <TrendingUp className="w-3 h-3 text-success" />
             ) : (
@@ -256,14 +258,16 @@ function WatchlistRow({
         {quote ? (
           <>
             <div className="text-xs font-mono text-txt-primary font-medium">
-              {fpSidebar(quote.regularMarketPrice, quote.currency)}
+              {quote.quoteType === 'INDEX' || item.symbol.startsWith('^')
+                ? formatLevel(quote.regularMarketPrice, locale)
+                : fpSidebar(quote.regularMarketPrice, quote.currency)}
             </div>
             <div
               className={`text-[11px] font-mono font-semibold ${
-                isPositive ? 'text-success' : 'text-danger'
+                !change ? 'text-txt-secondary' : isPositive ? 'text-success' : 'text-danger'
               }`}
             >
-              {formatPercent(change)}
+              {formatQuotePercent(change, locale)}
             </div>
           </>
         ) : (
@@ -313,6 +317,7 @@ export default function Sidebar() {
     activeAlerts,
     checkAlerts,
     showToast,
+    locale,
     t,
   } = useApp();
   const { fp: fpSidebar } = usePrice();
@@ -617,6 +622,7 @@ export default function Sidebar() {
                       onRemove={handleRemoveWithToast}
                       onOpenMenu={handleOpenMenu}
                       fpSidebar={fpSidebar}
+                      locale={locale}
                       flash={flashSymbols[item.symbol]}
                       flashKey={flashKey}
                     />

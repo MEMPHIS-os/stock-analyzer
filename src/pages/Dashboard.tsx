@@ -29,6 +29,8 @@ import type { ScreenerStock, CalendarEvent, HeatmapStock } from '../api';
 import { formatQuotePercent, formatLevel, formatPercent } from '../formatters';
 import { usePrice } from '../hooks/usePrice';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { quoteTotals, type QuoteTotals } from '../utils/quoteTotals';
+import CurrencyBreakdown from '../components/CurrencyBreakdown';
 import LoadingSpinner from '../components/LoadingSpinner';
 import StockContextMenu from '../components/ContextMenu';
 import { Price } from '../components/Price';
@@ -351,14 +353,14 @@ function DashboardHero({
         : { text: 'text-accent', bg: 'bg-accent/10', ring: 'ring-accent/20' };
 
   return (
-    <div className="card-glow hero-ambient p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 animate-slide-up">
+    <div className="card-glow hero-ambient p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center flex-wrap gap-4 animate-slide-up">
       {/* Greeting */}
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="hidden sm:flex p-2.5 rounded-2xl bg-accent/10 ring-1 ring-accent/20 shadow-glow-sm shrink-0">
           <LayoutDashboard className="w-6 h-6 text-accent" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gradient-warm leading-tight">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-txt-primary leading-tight">
             {t(greetKey)}
           </h1>
           <p className="text-xs sm:text-sm text-txt-secondary capitalize truncate">{dateStr}</p>
@@ -385,11 +387,11 @@ function DashboardHero({
               />
               <span
                 className={`text-[11px] font-mono font-semibold ${
-                  snapshot.dayChange >= 0 ? 'text-success' : 'text-danger'
+                  !Number.isFinite(snapshot.dayChange) ? 'text-txt-secondary' : snapshot.dayChange >= 0 ? 'text-success' : 'text-danger'
                 }`}
               >
                 {snapshot.dayChange >= 0 ? '+' : ''}
-                {fp(snapshot.dayChange, snapshot.currency)} ({formatPercent(snapshot.dayChangePercent)})
+                {fp(snapshot.dayChange, snapshot.currency)} {Number.isFinite(snapshot.dayChangePercent) && `(${formatQuotePercent(snapshot.dayChangePercent, locale)})`}
               </span>
             </div>
           </button>
@@ -542,9 +544,9 @@ export default function Dashboard() {
             if (q?.symbol)
               map[q.symbol] = {
                 price: q.regularMarketPrice,
-                change: q.regularMarketChange ?? 0,
-                changePercent: q.regularMarketChangePercent ?? 0,
-                currency: q.currency || 'USD',
+                change: q.regularMarketChange ?? NaN,
+                changePercent: q.regularMarketChangePercent ?? NaN,
+                currency: q.currency || '',
               };
           }
           setHoldingQuotes(map);
@@ -561,30 +563,18 @@ export default function Dashboard() {
     };
   }, [holdingSymbols]);
 
+  const totals = useMemo(() => quoteTotals(holdings, holdingQuotes, convertPrice),
+    [holdings, holdingQuotes, convertPrice]);
+
   const portfolioSnapshot = useMemo<PortfolioSnapshot | null>(() => {
-    if (holdings.length === 0) return null;
-    let totalValue = 0;
-    let investedValue = 0;
-    let dayChange = 0;
-    let ccy: string | null = null;
-    let mixed = false;
-    for (const h of holdings) {
-      const q = holdingQuotes[h.symbol];
-      const cur = q?.currency || 'USD';
-      const price = q?.price ?? h.avgPrice;
-      const mv = convertPrice(h.shares * price, cur);
-      totalValue += mv.value;
-      investedValue += convertPrice(h.shares * h.avgPrice, cur).value;
-      dayChange += convertPrice(h.shares * (q?.change ?? 0), cur).value;
-      if (ccy === null) ccy = mv.currency;
-      else if (ccy !== mv.currency) mixed = true;
-    }
+    if (!totals.combined) return null;
+    const { totalValue, investedValue, dayChange, currency } = totals.combined;
     const totalPnl = totalValue - investedValue;
     const totalPnlPercent = investedValue > 0 ? (totalPnl / investedValue) * 100 : 0;
     const prevValue = totalValue - dayChange;
     const dayChangePercent = prevValue !== 0 ? (dayChange / prevValue) * 100 : 0;
-    return { totalValue, dayChange, dayChangePercent, totalPnl, totalPnlPercent, currency: mixed ? 'USD' : (ccy ?? 'USD') };
-  }, [holdings, holdingQuotes, convertPrice]);
+    return { totalValue, dayChange, dayChangePercent, totalPnl, totalPnlPercent, currency };
+  }, [totals]);
 
   // ─── Symbol lists for the news / earnings widgets ───
 
@@ -611,6 +601,7 @@ export default function Dashboard() {
               key={widget.id}
               holdings={holdings}
               quotes={holdingQuotes}
+              totals={totals}
               snapshot={portfolioSnapshot}
               navigate={navigate}
               locale={locale}
@@ -689,6 +680,7 @@ export default function Dashboard() {
       sectorQuotes,
       holdings,
       holdingQuotes,
+      totals,
       portfolioSnapshot,
       convertPrice,
       newsSymbols,
@@ -882,25 +874,25 @@ function MarketOverviewSection({
   locale: 'de' | 'en';
   t: (key: string) => string;
 }) {
-  const { fp } = usePrice();
   return (
-    <div className="animate-slide-up">
+    <div className="market-overview animate-slide-up">
       <div className="flex items-center gap-2.5 mb-4">
         <div className="p-1.5 rounded-lg bg-accent/10">
           <Activity className="w-5 h-5 text-accent" />
         </div>
         <h2 className="section-title">{t('dashboard.marketOverview')}</h2>
-        <div className="ml-2 live-dot" title="Live" />
+        <span className="text-xs text-txt-secondary">{locale === 'de' ? 'Punkte' : 'Points'}</span>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 stagger-children">
+      <div className="overview-cards stagger-children">
         {indices.map((idx) => {
           const isPositive = idx.regularMarketChange >= 0;
           const sparkData = sparklines[idx.symbol] || [];
           return (
-            <div
+            <button
+              type="button"
               key={idx.symbol}
               className="card relative overflow-hidden p-4 pb-9 cursor-pointer group"
-              onClick={() => navigate(`/stock/${idx.symbol}`)}
+              onClick={() => navigate('/stock/' + encodeURIComponent(idx.symbol))}
             >
               <BackdropSparkline data={sparkData} positive={isPositive} />
               <div className="relative z-10">
@@ -916,10 +908,10 @@ function MarketOverviewSection({
                     )}
                   </div>
                 </div>
-                <div className="text-xl font-bold font-mono text-txt-primary mt-2 tracking-tight tabular-nums">
+                <div className="index-number font-bold font-mono text-txt-primary mt-2 tracking-tight tabular-nums">
                   <Price value={idx.regularMarketPrice} points size={18} />
                 </div>
-                <div className="flex items-center gap-2 mt-1.5">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   <span className={`text-xs font-mono font-semibold px-1.5 py-0.5 rounded-md ${isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
                     {formatQuotePercent(idx.regularMarketChangePercent, locale)}
                   </span>
@@ -928,7 +920,7 @@ function MarketOverviewSection({
                   </span>
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -1204,7 +1196,7 @@ function WatchlistTableSection({
                         currency={q.currency}
                         points={q.quoteType === 'INDEX' || q.symbol.startsWith('^')}
                         size={13}
-                        className="text-sm font-mono text-txt-primary font-medium"
+                        className="text-sm font-mono text-txt-primary font-medium whitespace-nowrap"
                         flapClassName="justify-end"
                       />
                     </td>
@@ -1244,6 +1236,7 @@ function WatchlistTableSection({
 function PortfolioWidget({
   holdings,
   quotes,
+  totals,
   snapshot,
   navigate,
   locale,
@@ -1252,6 +1245,7 @@ function PortfolioWidget({
 }: {
   holdings: PortfolioHolding[];
   quotes: Record<string, HoldingQuote>;
+  totals: QuoteTotals;
   snapshot: PortfolioSnapshot | null;
   navigate: (path: string) => void;
   locale: 'de' | 'en';
@@ -1283,7 +1277,7 @@ function PortfolioWidget({
   // onto a common 40-point timeline (index-fraction mapping), valued at
   // shares × price and converted into the display currency.
   const series = useMemo(() => {
-    if (!holdings.length || !Object.keys(sparks).length) return [] as number[];
+    if (!snapshot || !holdings.length || !Object.keys(sparks).length) return [] as number[];
     const N = 40;
     const out: number[] = [];
     for (let i = 0; i < N; i++) {
@@ -1299,7 +1293,7 @@ function PortfolioWidget({
       out.push(v);
     }
     return out;
-  }, [sparks, holdings, quotes, convertPrice]);
+  }, [sparks, holdings, quotes, convertPrice, snapshot]);
 
   const movers = useMemo(
     () =>
@@ -1339,6 +1333,10 @@ function PortfolioWidget({
         </div>
       </div>
     );
+  }
+
+  if (!snapshot) {
+    return <div className="animate-slide-up">{header}<CurrencyBreakdown totals={totals} /></div>;
   }
 
   const positive = series.length >= 2 ? series[series.length - 1] >= series[0] : true;
@@ -1381,10 +1379,10 @@ function PortfolioWidget({
                 {t('dashboard.todayShort')}
               </div>
               <div
-                className={`text-sm font-mono font-semibold ${snapshot.dayChange >= 0 ? 'text-success' : 'text-danger'}`}
+                className={`text-sm font-mono font-semibold ${!Number.isFinite(snapshot.dayChange) ? 'text-txt-secondary' : snapshot.dayChange >= 0 ? 'text-success' : 'text-danger'}`}
               >
                 {snapshot.dayChange >= 0 ? '+' : ''}
-                {fp(snapshot.dayChange, snapshot.currency)} ({formatPercent(snapshot.dayChangePercent)})
+                {fp(snapshot.dayChange, snapshot.currency)} {Number.isFinite(snapshot.dayChangePercent) && `(${formatQuotePercent(snapshot.dayChangePercent, locale)})`}
               </div>
             </div>
             <div>

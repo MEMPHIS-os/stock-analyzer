@@ -21,8 +21,9 @@ import { usePortfolio } from '../hooks/usePortfolio';
 import { buildTransactionsCSV, parseTransactionsCSV } from '../utils/portfolioCsv';
 import { useApp } from '../context';
 import { fetchQuotes, fetchChart, searchSymbols, fetchFundamentals, fetchDividends, type DividendPayment } from '../api';
-import { formatPercent, formatLargeNumber, formatPrice } from '../formatters';
-import { usePrice } from '../hooks/usePrice';
+import { formatLevel, formatPercent, formatLargeNumber, formatPrice } from '../formatters';
+import { quoteTotals } from '../utils/quoteTotals';
+import CurrencyBreakdown from '../components/CurrencyBreakdown';
 import { Price } from '../components/Price';
 
 import type { SearchResult, TimeRange, ChartInterval } from '../types';
@@ -395,9 +396,8 @@ function freqLabel(perYear: number, de: boolean): string {
 
 export default function Portfolio() {
   const navigate = useNavigate();
-  const { locale, convertPrice, showToast } = useApp();
+  const { locale, convertPrice, showToast, displayCurrency } = useApp();
   const de = locale === 'de';
-  const { fp } = usePrice();
   const {
     holdings,
     transactions,
@@ -443,7 +443,7 @@ export default function Portfolio() {
   const quotesRef = useRef(quotes);
   quotesRef.current = quotes;
   const ccySig = useMemo(
-    () => symbols.map((s) => quotes[s]?.currency || 'USD').join('|'),
+    () => symbols.map((s) => quotes[s]?.currency || '').join('|'),
     [symbols, quotes],
   );
 
@@ -466,7 +466,7 @@ export default function Portfolio() {
               price: q.regularMarketPrice,
               change: q.regularMarketChange,
               changePercent: q.regularMarketChangePercent,
-              currency: q.currency || 'USD',
+              currency: q.currency || '',
               quoteType: q.quoteType,
               dividendRate: q.trailingAnnualDividendRate,
               dividendDate: q.dividendDate,
@@ -496,28 +496,12 @@ export default function Portfolio() {
   // Derived metrics
   // -----------------------------------------------------------------------
 
-  // Value every holding in a common display currency via convertPrice (USD↔EUR).
-  // A holding's native currency is its quote's listing currency; both the live
-  // price and the cost basis (avgPrice) are denominated in it.
-  const { totalValue, investedValue, dayChange, displayCcy } = useMemo(() => {
-    let tv = 0, iv = 0, dc = 0;
-    let ccy: string | null = null;
-    let mixed = false;
-    for (const h of holdings) {
-      const q = quotes[h.symbol];
-      const cur = q?.currency || 'USD';
-      const price = q?.price ?? h.avgPrice;
-      const mv = convertPrice(h.shares * price, cur);
-      const cost = convertPrice(h.shares * h.avgPrice, cur);
-      const chg = convertPrice(h.shares * (q?.change ?? 0), cur);
-      tv += mv.value;
-      iv += cost.value;
-      dc += chg.value;
-      if (ccy === null) ccy = mv.currency;
-      else if (ccy !== mv.currency) mixed = true;
-    }
-    return { totalValue: tv, investedValue: iv, dayChange: dc, displayCcy: mixed ? 'USD' : (ccy ?? 'USD') };
-  }, [holdings, quotes, convertPrice]);
+  const totals = useMemo(() => quoteTotals(holdings, quotes, convertPrice), [holdings, quotes, convertPrice]);
+  const comparable = totals.combined !== null;
+  const totalValue = totals.combined?.totalValue ?? 0;
+  const investedValue = totals.combined?.investedValue ?? 0;
+  const dayChange = totals.combined?.dayChange ?? 0;
+  const displayCcy = totals.combined?.currency ?? (displayCurrency === 'EUR' ? 'EUR' : 'USD');
 
   const totalPnl = totalValue - investedValue;
   const totalPnlPercent = investedValue > 0 ? totalPnl / investedValue : 0;
@@ -532,11 +516,15 @@ export default function Portfolio() {
   const realizedPnl = useMemo(() => {
     let sum = 0;
     for (const [sym, val] of Object.entries(realizedBySymbol)) {
-      const cur = quotes[sym]?.currency || 'USD';
-      sum += convertPrice(val, cur).value;
+      if (val === 0) continue;
+      const cur = quotes[sym]?.currency;
+      if (!cur) return NaN; // A closed holding may no longer have a quote.
+      const amount = convertPrice(val, cur);
+      if (amount.currency !== displayCcy) return NaN;
+      sum += amount.value;
     }
     return sum;
-  }, [realizedBySymbol, quotes, convertPrice]);
+  }, [realizedBySymbol, quotes, convertPrice, displayCcy]);
 
   // Fetch historical closes for the selected range. Keyed only on symbols +
   // range, so the 30s quote refresh doesn't trigger a refetch (server caches
@@ -589,7 +577,7 @@ export default function Portfolio() {
   // every holding contributes from the first data point.
   const chartData = useMemo<{ portfolio: number[]; benchmark: number[] | null; dates: number[] }>(() => {
     const { perSym, benchPts } = rangeSeries;
-    if (perSym.length === 0 || holdings.length === 0) return { portfolio: [], benchmark: null, dates: [] };
+    if (!comparable || perSym.length === 0 || holdings.length === 0) return { portfolio: [], benchmark: null, dates: [] };
     const sharesMap = new Map(holdings.map((h) => [h.symbol, h.shares]));
     const allT = Array.from(new Set(perSym.flatMap((p) => p.pts.map((x) => x.t)))).sort(
       (a, b) => a - b,
@@ -646,7 +634,7 @@ export default function Portfolio() {
     }
     return { portfolio, benchmark, dates };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rangeSeries, holdings, ccySig, convertPrice]);
+  }, [rangeSeries, holdings, ccySig, convertPrice, comparable]);
 
   const valueSeries = chartData.portfolio;
   const benchmarkSeries = chartData.benchmark;
@@ -707,16 +695,17 @@ export default function Portfolio() {
       .map((h) => {
         const q = quotes[h.symbol];
         const rate = q?.dividendRate; // native annual dividend per share
-        if (!rate || rate <= 0) return null;
-        const cur = q?.currency || 'USD';
+        if (!rate || rate <= 0 || !q?.currency) return null;
+        const cur = q.currency;
         const price = q?.price ?? h.avgPrice;
-        const income = convertPrice(h.shares * rate, cur).value;
+        const { value: income, currency: incomeCurrency } = convertPrice(h.shares * rate, cur);
         return {
           symbol: h.symbol,
           name: h.name,
           rate,
           currency: cur,
           income,
+          incomeCurrency,
           currentYield: price > 0 ? rate / price : 0,
           yieldOnCost: h.avgPrice > 0 ? rate / h.avgPrice : 0,
           nextDate: q?.dividendDate ?? null,
@@ -724,10 +713,10 @@ export default function Portfolio() {
         };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)
-      .sort((a, b) => b.income - a.income);
-    const totalIncome = rows.reduce((s, r) => s + r.income, 0);
+      .sort((a, b) => a.incomeCurrency.localeCompare(b.incomeCurrency) || b.income - a.income);
+    const totalIncome = comparable ? rows.reduce((s, r) => s + r.income, 0) : NaN;
     return { rows, totalIncome };
-  }, [holdings, quotes, convertPrice, divHistory]);
+  }, [holdings, quotes, convertPrice, divHistory, comparable]);
 
   // Estimated income per calendar month (Jan–Dec). Quarterly schedule is
   // assumed (the standard for most payers); each holding's payments are
@@ -735,6 +724,7 @@ export default function Portfolio() {
   // Approximate by design — clearly labelled as an estimate in the UI.
   const monthlyDividends = useMemo(() => {
     const months = new Array(12).fill(0) as number[];
+    if (!comparable) return months;
     for (const r of dividends.rows) {
       if (r.schedule && r.schedule.perYear > 0) {
         // Real schedule: spread the annual income across the months the stock
@@ -749,7 +739,7 @@ export default function Portfolio() {
       }
     }
     return months;
-  }, [dividends.rows]);
+  }, [dividends.rows, comparable]);
 
   // -----------------------------------------------------------------------
   // Donut chart data
@@ -863,7 +853,7 @@ export default function Portfolio() {
   totalValueRef.current = totalValue;
 
   useEffect(() => {
-    if (holdings.length === 0) {
+    if (!comparable || holdings.length === 0) {
       setRiskMetrics({ ...INITIAL_RISK_METRICS, loading: false });
       return;
     }
@@ -938,7 +928,7 @@ export default function Portfolio() {
         const weights = valid.map(({ holding }) => {
           const q = quotesRef.current[holding.symbol];
           const price = q?.price ?? holding.avgPrice;
-          return holding.shares * price;
+          return convertPrice(holding.shares * price, q.currency).value;
         });
         const totalW = weights.reduce((s, w) => s + w, 0);
         const normalizedWeights = totalW > 0 ? weights.map((w) => w / totalW) : weights.map(() => 1 / valid.length);
@@ -1059,7 +1049,7 @@ export default function Portfolio() {
     return () => {
       cancelled = true;
     };
-  }, [holdings, symbols]);
+  }, [holdings, symbols, comparable, ccySig, convertPrice]);
 
   // -----------------------------------------------------------------------
   // Transaction form state
@@ -1303,6 +1293,7 @@ export default function Portfolio() {
       {/* Summary cards                                                     */}
       {/* ----------------------------------------------------------------- */}
 
+      {!comparable && holdings.length > 0 ? <CurrencyBreakdown totals={totals} /> : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
         {/* Gesamtwert */}
         <div className="card p-4 space-y-2">
@@ -1353,8 +1344,8 @@ export default function Portfolio() {
         {/* Tagesveränderung */}
         <div className="card p-4 space-y-2">
           <div className="flex items-center gap-2">
-            <div className={`p-1.5 rounded-lg ${dayChange >= 0 ? 'bg-success/10' : 'bg-danger/10'}`}>
-              {dayChange >= 0 ? <TrendingUp className="w-4 h-4 text-success" /> : <TrendingDown className="w-4 h-4 text-danger" />}
+            <div className={`p-1.5 rounded-lg ${!Number.isFinite(dayChange) ? 'bg-dark-600/30' : dayChange >= 0 ? 'bg-success/10' : 'bg-danger/10'}`}>
+              {!Number.isFinite(dayChange) ? <CalendarClock className="w-4 h-4 text-txt-secondary" /> : dayChange >= 0 ? <TrendingUp className="w-4 h-4 text-success" /> : <TrendingDown className="w-4 h-4 text-danger" />}
             </div>
             <span className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold">
               {de ? 'Tagesveränderung' : 'Day change'}
@@ -1366,12 +1357,13 @@ export default function Portfolio() {
           <p className={`text-xs font-mono font-semibold ${pnlColor(dayChange)}`}>{formatPercent(dayChangePercent * 100)}</p>
         </div>
       </div>
+      )}
 
       {/* ----------------------------------------------------------------- */}
       {/* Value over time                                                   */}
       {/* ----------------------------------------------------------------- */}
 
-      {holdings.length > 0 && (
+      {comparable && holdings.length > 0 && (
         <div className="card p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
@@ -1510,7 +1502,7 @@ export default function Portfolio() {
       {/* Detailed allocation breakdown                                     */}
       {/* ----------------------------------------------------------------- */}
 
-      {holdings.length > 0 && (
+      {comparable && holdings.length > 0 && (
         <div className="card p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
@@ -1577,7 +1569,7 @@ export default function Portfolio() {
       {holdings.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Donut chart */}
-          <div className="card p-5 flex flex-col items-center justify-center lg:col-span-1">
+          {comparable && <div className="card p-5 flex flex-col items-center justify-center lg:col-span-1">
             <div className="flex items-center gap-2.5 mb-4 self-start">
               <div className="p-1.5 rounded-lg bg-accent/10">
                 <PieChart className="w-5 h-5 text-accent" />
@@ -1649,10 +1641,10 @@ export default function Portfolio() {
                 </div>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Holdings table */}
-          <div className="card lg:col-span-2 overflow-hidden">
+          <div className={`card overflow-hidden ${comparable ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
             <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
               <div className="p-1.5 rounded-lg bg-accent/10">
                 <Briefcase className="w-5 h-5 text-accent" />
@@ -1678,14 +1670,14 @@ export default function Portfolio() {
               <tbody>
                 {holdings.map((h) => {
                   const q = quotes[h.symbol];
-                  const cur = q?.currency || 'USD';
-                  const currentPrice = q?.price ?? h.avgPrice;
+                  const cur = q?.currency || '';
+                  const currentPrice = q?.price ?? NaN;
                   const marketValue = h.shares * currentPrice;
                   const pnl = marketValue - h.shares * h.avgPrice;
                   const pnlPct =
-                    h.avgPrice !== 0
+                    h.avgPrice !== 0 && cur
                       ? (currentPrice - h.avgPrice) / h.avgPrice
-                      : 0;
+                      : NaN;
                   const weight = totalValue > 0 ? convertPrice(marketValue, cur).value / totalValue : 0;
 
                   return (
@@ -1718,12 +1710,12 @@ export default function Portfolio() {
                         <Price value={pnl} currency={cur} size={12} tone={pnl >= 0 ? 'positive' : 'negative'} flapClassName="justify-end" />
                       </td>
                       <td className="px-3 py-3 text-right">
-                        <span className={`text-xs font-mono font-semibold ${pnlPct >= 0 ? 'badge-success' : 'badge-danger'}`}>
+                        <span className={`text-xs font-mono font-semibold ${!Number.isFinite(pnlPct) ? 'text-txt-muted' : pnlPct >= 0 ? 'badge-success' : 'badge-danger'}`}>
                           {formatPercent(pnlPct * 100)}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums text-txt-muted">
-                        {formatPercent(weight * 100)}
+                        {comparable ? formatPercent(weight * 100) : '—'}
                       </td>
                       <td className="px-3 py-3 text-right">
                         <button
@@ -1760,7 +1752,7 @@ export default function Portfolio() {
       {/* Risiko-Analyse                                                    */}
       {/* ----------------------------------------------------------------- */}
 
-      {holdings.length > 0 && (
+      {comparable && holdings.length > 0 && (
         <div className="card p-5 space-y-4">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-accent/10">
@@ -1924,6 +1916,7 @@ export default function Portfolio() {
           </div>
 
           {/* Summary tiles */}
+          {comparable && <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-dark-700/40 rounded-xl p-4 ring-1 ring-border/5">
               <span className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold block">
@@ -1980,7 +1973,7 @@ export default function Portfolio() {
                 </div>
                 <div className="flex items-end justify-between gap-1.5 h-24">
                   {monthlyDividends.map((v, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center justify-end gap-1 group" title={`${FULL[i]}: ${v.toFixed(0)} ${displayCcy === 'EUR' ? '€' : '$'}`}>
+                    <div key={i} className="flex-1 flex flex-col items-center justify-end gap-1 group" title={`${FULL[i]}: ${formatPrice(v, displayCcy, locale)}`}>
                       <div
                         className="w-full rounded-t bg-accent/70 group-hover:bg-accent transition-all duration-200 min-h-[2px]"
                         style={{ height: `${(v / maxM) * 100}%` }}
@@ -1992,6 +1985,8 @@ export default function Portfolio() {
               </div>
             );
           })()}
+
+          </>}
 
           {/* Per-holding table */}
           <div className="overflow-x-auto">
@@ -2025,7 +2020,7 @@ export default function Portfolio() {
                       <Price value={r.rate} currency={r.currency} size={12} flapClassName="justify-end" />
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums text-success font-medium">
-                      <Price value={r.income} currency={displayCcy} size={12} tone="positive" flapClassName="justify-end" />
+                      <Price value={r.income} currency={r.incomeCurrency} size={12} tone="positive" flapClassName="justify-end" />
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums text-txt-secondary">
                       {(r.yieldOnCost * 100).toFixed(2)}%
@@ -2219,7 +2214,11 @@ export default function Portfolio() {
                 </div>
                 <div className="flex items-center gap-4 text-txt-secondary font-mono tabular-nums">
                   <span>{tx.shares} {de ? 'Stk.' : 'sh.'}</span>
-                  <span className="inline-flex items-center gap-1">@ <Price value={tx.price} currency="USD" size={11} /></span>
+                  <span className="inline-flex items-center gap-1">
+                    @ {quotes[tx.symbol]?.currency
+                      ? <Price value={tx.price} currency={quotes[tx.symbol].currency} size={11} />
+                      : <span title={de ? 'Handelswährung unbekannt' : 'Listing currency unavailable'}>{formatLevel(tx.price, locale)}</span>}
+                  </span>
                   <span className="text-txt-muted text-xs">
                     {new Date(tx.date).toLocaleDateString(de ? 'de-DE' : 'en-US', {
                       day: '2-digit',

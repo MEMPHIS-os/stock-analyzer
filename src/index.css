@@ -18,17 +18,17 @@
     --color-bg-600: 42 46 57;
     --color-bg-500: 54 58 69;
     --color-bg-400: 67 70 81;
-    --color-txt-primary: 209 212 220;
-    --color-txt-secondary: 120 123 134;
-    --color-txt-muted: 76 82 94;
-    --color-border: 43 43 67;
+    --color-txt-primary: 231 236 245;
+    --color-txt-secondary: 175 185 203;
+    --color-txt-muted: 143 154 175;
+    --color-border: 62 72 92;
     --scrollbar-track: #1e222d;
     --scrollbar-thumb: #363a45;
     --scrollbar-thumb-hover: #434651;
     --selection-bg: rgb(var(--accent-rgb) / 0.3);
     --selection-color: #d1d4dc;
     --glass-bg: rgba(19, 23, 34, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(205, 218, 243, 0.105);
     --glass-highlight: rgba(255, 255, 255, 0.03);
     --glow-accent: rgb(var(--accent-rgb) / 0.15);
     --glow-accent-strong: rgb(var(--accent-rgb) / 0.3);
@@ -36,7 +36,7 @@
   }
 
   [data-theme="light"] {
-    --color-bg-900: 235 237 242;
+    --color-bg-900: 241 244 248;
     --color-bg-800: 255 255 255;
     --color-bg-700: 248 249 252;
     --color-bg-600: 236 238 243;
@@ -44,7 +44,7 @@
     --color-bg-400: 180 184 194;
     --color-txt-primary: 22 24 35;
     --color-txt-secondary: 75 78 96;
-    --color-txt-muted: 140 144 164;
+    --color-txt-muted: 89 101 123;
     --color-border: 200 204 218;
     --color-shadow: 0 0 0;
     --scrollbar-track: #f0f0f0;
@@ -53,7 +53,7 @@
     --selection-bg: rgb(var(--accent-rgb) / 0.2);
     --selection-color: #1e1e2e;
     --glass-bg: rgba(255, 255, 255, 0.65);
-    --glass-border: rgba(0, 0, 0, 0.06);
+    --glass-border: rgba(19, 34, 57, 0.105);
     --glass-highlight: rgba(255, 255, 255, 0.5);
     --glow-accent: rgb(var(--accent-rgb) / 0.08);
     --glow-accent-strong: rgb(var(--accent-rgb) / 0.15);
@@ -210,13 +210,11 @@
     @apply px-4 py-2 rounded-xl font-medium text-white
       transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent/50
       hover:shadow-lg hover:shadow-accent/20 active:scale-[0.97];
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 50%, var(--accent-light) 100%);
-    background-size: 200% 200%;
-    animation: gradientShift 3s ease infinite;
+    background: var(--accent);
   }
 
   .btn-primary:hover {
-    background-position: right center;
+    background: var(--accent-hover);
   }
 
   .btn-ghost {
@@ -234,16 +232,12 @@
     box-shadow:
       0 0 0 1px var(--glass-highlight) inset,
       0 4px 16px -4px rgba(0, 0, 0, 0.2);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color .2s, box-shadow .2s;
   }
 
-  .card:hover {
-    border-color: rgb(var(--accent-rgb) / 0.15);
-    box-shadow:
-      0 0 0 1px var(--glass-highlight) inset,
-      0 8px 32px -8px rgba(0, 0, 0, 0.3),
-      0 0 0 1px rgb(var(--accent-rgb) / 0.08);
-    transform: translateY(-1px);
+  .card:is(button, a, .cursor-pointer):hover {
+    border-color: rgb(var(--accent-rgb) / 0.46);
+    box-shadow: 0 4px 14px -6px rgb(var(--accent-rgb) / 0.22);
   }
 
   /* Card with gradient border effect */
@@ -260,7 +254,7 @@
     inset: 0;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(135deg, rgb(var(--accent-rgb) / 0.3), rgba(139, 92, 246, 0.15), transparent 60%);
+    background: linear-gradient(125deg, rgb(var(--accent-rgb) / .32), var(--glass-border) 52%);
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -390,7 +384,7 @@
     background:
       radial-gradient(ellipse 45% 40% at 18% 0%, rgb(var(--accent-rgb) / 0.16), transparent 70%),
       radial-gradient(ellipse 38% 45% at 85% 110%, rgba(124, 77, 255, 0.10), transparent 70%);
-    animation: auroraDrift 14s ease-in-out infinite alternate;
+    opacity: .7;
   }
 
   .hero-ambient > * {
@@ -670,10 +664,6 @@
   to { transform: scaleX(1); }
 }
 
-@keyframes auroraDrift {
-  from { transform: translate3d(-3%, -2%, 0) scale(1); }
-  to { transform: translate3d(3%, 2%, 0) scale(1.06); }
-}
 
 @keyframes navUnderlineIn {
   from { transform: scaleX(0); opacity: 0; }
@@ -773,4 +763,46 @@
   .stock-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stock-stats > div { padding: 9px; }
   .stock-stats > div > :first-child { display: none; }
+}
+
+/* Keep small labels legible without changing the saved accent or chart data. */
+[data-theme="dark"] {
+  --accent-ink: color-mix(in srgb, var(--accent) 56%, white);
+  --up-ink: #61d6ae;
+  --down-ink: #ff918c;
+}
+[data-theme="light"] {
+  --accent-ink: color-mix(in srgb, var(--accent) 59%, #0a1626);
+  --up-ink: #006449;
+  --down-ink: #b12238;
+}
+.app-bg .text-accent { color: var(--accent-ink); }
+.app-bg .text-success, .app-bg .badge-success { color: var(--up-ink); }
+.app-bg .text-danger, .app-bg .badge-danger { color: var(--down-ink); }
+.app-bg :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+.market-overview { container: overview / inline-size; }
+.overview-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.overview-cards button { min-width: 0; text-align: left; }
+.overview-cards .index-number { font-size: clamp(16px, 3.8cqi, 20px); }
+@container overview (max-width: 365px) {
+  .overview-cards { grid-template-columns: 1fr; }
+}
+@container overview (min-width: 570px) {
+  .overview-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container overview (min-width: 1140px) {
+  .overview-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-bg *, .app-bg *::before, .app-bg *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }

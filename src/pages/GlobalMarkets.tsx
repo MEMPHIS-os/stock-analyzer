@@ -12,8 +12,7 @@ import {
 import { useApp } from '../context';
 import { fetchGlobalMarkets, fetchSparklines } from '../api';
 import type { GlobalMarketIndex } from '../api';
-import { formatPercent } from '../formatters';
-import { usePrice } from '../hooks/usePrice';
+import { formatLevel, formatQuotePercent } from '../formatters';
 import { Price } from '../components/Price';
 
 // ─── Market Hours per Index Symbol ───
@@ -192,7 +191,6 @@ function MiniSparkline({ data, positive }: { data: number[]; positive: boolean }
 export default function GlobalMarkets() {
   const navigate = useNavigate();
   const { locale, t } = useApp();
-  const { fp } = usePrice();
 
   const [data, setData] = useState<Record<string, GlobalMarketIndex[]>>({});
   const [sparklines, setSparklines] = useState<Record<string, number[]>>({});
@@ -338,7 +336,7 @@ export default function GlobalMarkets() {
                     </div>
 
                     <div className="text-lg font-bold font-mono tabular-nums text-txt-primary tracking-tight">
-                      <Price value={idx.price} currency={idx.currency} size={16} />
+                      <Price value={idx.price} points size={16} />
                     </div>
 
                     <div className="flex items-center justify-between mt-1">
@@ -354,7 +352,7 @@ export default function GlobalMarkets() {
                           }`}
                         >
                           {isPositive ? '+' : ''}
-                          {idx.change.toFixed(2)} ({formatPercent(idx.changePercent)})
+                          {formatLevel(idx.change, locale)} ({formatQuotePercent(idx.changePercent, locale)})
                         </span>
                       </div>
                       <MiniSparkline data={sparkData} positive={isPositive} />
