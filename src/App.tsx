@@ -84,12 +84,13 @@ function AppShell() {
               symbol: q.symbol,
               price: q.regularMarketPrice,
               changePercent: q.regularMarketChangePercent,
-              currency: q.currency,
+              currency: q.currency || '',
+              stale: q.stale,
             }))
           );
         }
       } catch {
-        // Preserve the last successful quote strip during a temporary outage.
+        if (!cancelled) setTickerItems(previous => previous.map(item => ({ ...item, stale: true })));
       } finally {
         pending = false;
       }

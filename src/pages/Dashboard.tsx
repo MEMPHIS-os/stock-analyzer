@@ -507,12 +507,12 @@ export default function Dashboard() {
     // Never leave a removed watchlist symbol behind if the next fetch fails.
     setWatchlistQuotes(previous => previous.filter(q => symbols.includes(q.symbol)));
     const indicesRequest = receive(fetchQuotes(MARKET_OVERVIEW_INDICES), quotes => {
-      if (!quotes.length) failed();
-      else setIndices(quotes);
+      if (quotes.some(q => q.stale) || quotes.length < MARKET_OVERVIEW_INDICES.length) failed();
+      if (quotes.length) setIndices(quotes);
     });
     const watchlistRequest = receive(fetchQuotes(symbols), quotes => {
-      if (symbols.length && !quotes.length) failed();
-      else setWatchlistQuotes(quotes);
+      if (quotes.some(q => q.stale) || quotes.length < symbols.length) failed();
+      if (quotes.length || !symbols.length) setWatchlistQuotes(quotes);
     });
     void Promise.all([indicesRequest, watchlistRequest]).then(() => {
       if (!cancelled) setLoading(false);

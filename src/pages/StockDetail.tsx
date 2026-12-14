@@ -402,7 +402,9 @@ export default function StockDetail() {
           setQuoteFailed(false);
         }
       } catch {
-        if (!cancelled && initial) setQuoteFailed(true);
+        if (cancelled) return;
+        if (initial) setQuoteFailed(true);
+        else setQuote(previous => previous ? { ...previous, stale: true } : previous);
       } finally {
         if (!cancelled) {
           setLoadingQuote(false);

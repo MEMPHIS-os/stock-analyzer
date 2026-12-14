@@ -11,6 +11,8 @@ export type QuoteType = 'EQUITY' | 'ETF' | 'MUTUALFUND' | 'INDEX' | 'CURRENCY' |
 
 export interface QuoteData {
   symbol: string;
+  /** The current request could only return a previously cached quote. */
+  stale?: boolean;
   shortName?: string;
   longName?: string;
   quoteType?: QuoteType;

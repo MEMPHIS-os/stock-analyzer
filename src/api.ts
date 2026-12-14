@@ -31,7 +31,7 @@ export async function fetchChart(
   symbol: string,
   range: TimeRange = '1y',
   interval: ChartInterval = '1d'
-): Promise<{ meta: any; quotes: OHLCVData[] }> {
+): Promise<{ meta: any; quotes: OHLCVData[]; stale?: boolean }> {
   const { data } = await api.get(`/chart/${encodeURIComponent(symbol)}`, {
     params: { range, interval },
   });

@@ -11,6 +11,7 @@ export interface TickerItem {
   price: number;
   changePercent?: number | null;
   currency?: string;
+  stale?: boolean;
 }
 
 interface TickerBandProps {
@@ -91,6 +92,7 @@ export default function TickerBand({ items, hidden = false }: TickerBandProps) {
             <button key={item.symbol} type="button" className="quote-item"
               onClick={() => navigate('/stock/' + encodeURIComponent(item.symbol))}>
               <b>{item.symbol}</b>
+              {item.stale && <span className="text-xs text-txt-secondary">{de ? 'Gespeichert' : 'Cached'}</span>}
               {splitFlapEnabled && price !== '—'
                 ? <SplitFlap value={price} size={19} />
                 : <span>{price}</span>}

@@ -3,6 +3,7 @@ import cors from 'cors';
 import https from 'https';
 import path from 'path';
 import fs from 'fs';
+import { chartQuote } from './src/utils/chartQuote';
 
 // ─── Persistent Cache (file-backed) ───
 const CACHE_FILE = path.join(
@@ -217,22 +218,7 @@ async function v8QuoteFallback(symbol: string): Promise<any | null> {
     );
     if (r.status !== 200) return null;
     const data = JSON.parse(r.body);
-    const meta = data?.chart?.result?.[0]?.meta;
-    if (!meta) return null;
-    return {
-      symbol: meta.symbol,
-      shortName: meta.shortName || meta.symbol,
-      longName: meta.longName || meta.shortName || meta.symbol,
-      regularMarketPrice: meta.regularMarketPrice,
-      regularMarketChange: (meta.regularMarketPrice || 0) - (meta.chartPreviousClose || meta.previousClose || 0),
-      regularMarketChangePercent: (meta.chartPreviousClose && meta.regularMarketPrice != null)
-        ? ((meta.regularMarketPrice - meta.chartPreviousClose) / meta.chartPreviousClose) * 100
-        : 0,
-      currency: meta.currency || 'USD',
-      exchange: meta.exchangeName,
-      marketCap: null,
-      regularMarketVolume: meta.regularMarketVolume || null,
-    };
+    return chartQuote(data?.chart?.result?.[0]);
   } catch {
     return null;
   }
@@ -261,7 +247,7 @@ app.get('/api/quote/:symbol', async (req, res) => {
     if (fallback) return res.json(fallback);
     // Last resort: stale cached data (offline mode)
     const stale = getStale(`quote:${req.params.symbol}`);
-    if (stale) return res.json(stale);
+    if (stale) return res.json({ ...stale, stale: true });
     res.status(500).json({ error: 'Failed to fetch quote' });
   }
 });
@@ -292,7 +278,7 @@ app.get('/api/quotes', async (req, res) => {
     if (validFallbacks.length > 0) return res.json(validFallbacks);
     // Last resort: stale cached data (offline mode)
     const stale = getStale(`quotes:${symbols.sort().join(',')}`);
-    if (stale) return res.json(stale);
+    if (Array.isArray(stale)) return res.json(stale.map(quote => ({ ...quote, stale: true })));
     res.status(500).json({ error: 'Failed to fetch quotes' });
   }
 });
@@ -348,7 +334,7 @@ app.get('/api/chart/:symbol', async (req, res) => {
   } catch (error: any) {
     console.error(`Chart error for ${req.params.symbol}:`, error.message);
     const stale = getStale(`chart:${req.params.symbol}:${range}:${interval}`);
-    if (stale) return res.json(stale);
+    if (stale) return res.json({ ...stale, stale: true });
     res.status(500).json({ error: 'Failed to fetch chart data' });
   }
 });

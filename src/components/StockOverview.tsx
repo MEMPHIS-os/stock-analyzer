@@ -34,7 +34,7 @@ export default function StockOverview({ quote }: StockOverviewProps) {
   const inWatchlist = isInWatchlist(quote.symbol);
   const { fp } = usePrice();
   const de = locale === 'de';
-  const cur = quote.currency || 'USD';
+  const cur = quote.currency || '';
   const points = quote.quoteType === 'INDEX' || quote.symbol.startsWith('^');
   const change = quote.regularMarketChange;
   const delta = points ? formatLevel(change, locale) : fp(change, cur);
@@ -69,6 +69,12 @@ export default function StockOverview({ quote }: StockOverviewProps) {
               </span>
             )}
           </div>
+          {quote.stale && <div role="status" className="text-xs text-txt-secondary mt-1">
+            {de ? 'Letzter gespeicherter Kurs' : 'Last saved quote'}
+          </div>}
+          {!points && !cur && <div role="status" className="text-xs text-txt-secondary mt-1">
+            {de ? 'Währungsangabe fehlt' : 'Currency unavailable'}
+          </div>}
           <p className="text-sm text-txt-secondary truncate mb-3.5">
             {quote.shortName || quote.longName}
           </p>

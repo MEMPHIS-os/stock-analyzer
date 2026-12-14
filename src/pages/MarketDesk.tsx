@@ -25,7 +25,7 @@ export default function MarketDesk() {
   const [lastRead, setLastRead] = useState<Date | null>(null);
   const [busy, setBusy] = useState(true);
   const [incomplete, setIncomplete] = useState(false);
-  const [rangeData, setRangeData] = useState<{ key: string; bars: Bar[] } | null>(null);
+  const [rangeData, setRangeData] = useState<{ key: string; bars: Bar[]; stale?: boolean } | null>(null);
   const [rangeFailed, setRangeFailed] = useState(false);
 
   const watched = useMemo(() => new Set(watchlist.map(w => w.symbol)), [watchlist]);
@@ -56,7 +56,7 @@ export default function MarketDesk() {
       }
       if (next.size) {
         setQuotes(next);
-        setLastRead(new Date());
+        setLastRead([...next.values()].every(item => item.stale) ? null : new Date());
       }
       setIncomplete(symbols.some(symbol => !Number.isFinite(next.get(symbol)?.regularMarketPrice)));
       setBusy(false);
@@ -110,7 +110,7 @@ export default function MarketDesk() {
             high: high == null ? undefined : high / divisor,
             low: low == null ? undefined : low / divisor,
           }));
-        setRangeData({ key: chartKey, bars });
+        setRangeData({ key: chartKey, bars, stale: response.stale });
         setRangeFailed(false);
       } catch {
         if (!closed) {
@@ -134,9 +134,14 @@ export default function MarketDesk() {
   }
 
   const de = locale === 'de';
-  const warning = incomplete
-    ? de ? 'Kurse fehlen oder sind veraltet. Erneuter Abruf in 30 Sekunden.' : 'Missing or stale quotes. Retrying in 30 seconds.'
-    : rangeFailed ? de ? 'Der Chart ist vorübergehend nicht verfügbar.' : 'Chart temporarily unavailable.' : '';
+  const stored = symbols.some(symbol => quotes.get(symbol)?.stale);
+  const oldChart = rangeData?.key === chartKey && rangeData.stale;
+  const warning = [
+    incomplete && (de ? 'Kurse fehlen oder sind veraltet. Erneuter Abruf in 30 Sekunden.' : 'Missing or stale quotes. Retrying in 30 seconds.'),
+    stored && (de ? 'Die Tafel enthält zwischengespeicherte Kurse.' : 'The board includes cached quotes.'),
+    oldChart && (de ? 'Der Chart zeigt einen gespeicherten Stand.' : 'The chart is showing cached data.'),
+    rangeFailed && (de ? 'Der Chart ist vorübergehend nicht verfügbar.' : 'Chart temporarily unavailable.'),
+  ].filter(Boolean).join(' ');
 
   return (
     <div ref={root} className="market-desk-page">
