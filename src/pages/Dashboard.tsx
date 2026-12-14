@@ -6,8 +6,6 @@ import {
   Activity,
   BarChart3,
   ArrowUpRight,
-  ArrowDownRight,
-  Minus,
   SlidersHorizontal,
   PieChart,
   LayoutDashboard,
@@ -19,6 +17,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context';
 import { QuoteSparkline } from '../components/QuoteSparkline';
+import { IndexCard } from '../components/MarketReadouts';
+import { PortfolioPanel, type PortfolioSnapshot } from '../components/PortfolioPanel';
 import {
   fetchQuotes,
   fetchSparklines,
@@ -28,7 +28,7 @@ import {
   fetchHeatmap,
 } from '../api';
 import type { ScreenerStock, CalendarEvent, HeatmapStock } from '../api';
-import { formatQuotePercent, formatLevel, formatPercent } from '../formatters';
+import { formatQuotePercent, formatPercent } from '../formatters';
 import { usePrice } from '../hooks/usePrice';
 import { usePortfolio } from '../hooks/usePortfolio';
 import { quoteTotals, type QuoteTotals } from '../utils/quoteTotals';
@@ -202,14 +202,7 @@ function SectorPerformanceWidget({ quotes }: { quotes: QuoteData[] }) {
 
 // ─── Dashboard Hero ───
 
-interface PortfolioSnapshot {
-  totalValue: number;
-  dayChange: number;
-  dayChangePercent: number;
-  totalPnl: number;
-  totalPnlPercent: number;
-  currency: string;
-}
+
 
 function DashboardHero({
   indices,
@@ -262,7 +255,7 @@ function DashboardHero({
         : { text: 'text-accent', bg: 'bg-accent/10', ring: 'ring-accent/20' };
 
   return (
-    <div className="card-glow hero-ambient p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center flex-wrap gap-4 animate-slide-up">
+    <div className="sa-welcome card-glow hero-ambient p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center flex-wrap gap-4 animate-slide-up">
       {/* Greeting */}
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="hidden sm:flex p-2.5 rounded-2xl bg-accent/10 ring-1 ring-accent/20 shadow-glow-sm shrink-0">
@@ -325,7 +318,7 @@ function DashboardHero({
         <button
           type="button"
           onClick={() => navigate('/kurstafel')}
-          className="flex items-center gap-2 rounded-xl bg-accent px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover"
+          className="sa-board-shortcut flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
         >
           <Grid3x3 size={15} />
           {locale === 'de' ? 'Kurstafel' : 'Price board'}
@@ -667,7 +660,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="sa-dashboard space-y-6 animate-fade-in">
       {/* Edit-mode toolbar */}
       {editMode && (
         <CustomizeToolbar
@@ -705,7 +698,7 @@ export default function Dashboard() {
       )}
 
       {/* Widgets in configured order and size */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="sa-widgets grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Edit mode with nothing on the board: keep an affordance to add widgets */}
         {editMode && !widgets.some((w) => w.visible) && (
           <button
@@ -792,46 +785,13 @@ function MarketOverviewSection({
         <span className="text-xs text-txt-secondary">{locale === 'de' ? 'Punkte' : 'Points'}</span>
       </div>
       <div className="overview-cards stagger-children">
-        {indices.map((idx) => {
-          const neutral = !Number.isFinite(idx.regularMarketChange) || idx.regularMarketChange === 0;
-          const isPositive = idx.regularMarketChange > 0;
-          const sparkData = sparklines[idx.symbol] || [];
-          return (
-            <button
-              type="button"
-              key={idx.symbol}
-              className="card relative overflow-hidden p-4 pb-9 cursor-pointer group"
-              onClick={() => navigate('/stock/' + encodeURIComponent(idx.symbol))}
-            >
-              <QuoteSparkline data={sparkData} size="backdrop" />
-              <div className="relative z-10">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[11px] uppercase tracking-wider text-txt-secondary font-semibold truncate">
-                    {INDEX_NAMES[idx.symbol] || idx.shortName || idx.symbol}
-                  </div>
-                  <div className={`flex items-center justify-center w-6 h-6 rounded-lg shrink-0 transition-colors duration-200 ${neutral ? 'bg-dark-600/30' : isPositive ? 'bg-success/10 group-hover:bg-success/20' : 'bg-danger/10 group-hover:bg-danger/20'}`}>
-                    {neutral ? <Minus className="w-3.5 h-3.5 text-txt-secondary" /> : isPositive ? (
-                      <ArrowUpRight className="w-3.5 h-3.5 text-success" />
-                    ) : (
-                      <ArrowDownRight className="w-3.5 h-3.5 text-danger" />
-                    )}
-                  </div>
-                </div>
-                <div className="index-number font-bold font-mono text-txt-primary mt-2 tracking-tight tabular-nums">
-                  <Price value={idx.regularMarketPrice} points size={18} />
-                </div>
-                <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                  <span className={`text-xs font-mono font-semibold px-1.5 py-0.5 rounded-md ${neutral ? 'bg-dark-600/30 text-txt-secondary' : isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
-                    {formatQuotePercent(idx.regularMarketChangePercent, locale)}
-                  </span>
-                  <span className={`text-[11px] font-mono ${neutral ? 'text-txt-secondary' : isPositive ? 'quote-positive' : 'quote-negative'}`}>
-                    {idx.regularMarketChange > 0 ? '+' : ''}{formatLevel(idx.regularMarketChange, locale)}
-                  </span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+        {indices.map(idx => (
+          <IndexCard key={idx.symbol} symbol={idx.symbol}
+            name={INDEX_NAMES[idx.symbol] || idx.shortName || idx.symbol}
+            price={idx.regularMarketPrice} change={idx.regularMarketChange}
+            pct={idx.regularMarketChangePercent} spark={sparklines[idx.symbol] || []} locale={locale}
+            onSelect={symbol => navigate('/stock/' + encodeURIComponent(symbol))} />
+        ))}
       </div>
     </div>
   );
@@ -1164,7 +1124,7 @@ function PortfolioWidget({
   t: (key: string) => string;
   convertPrice: ConvertPriceFn;
 }) {
-  const { fp } = usePrice();
+  const { splitFlapEnabled } = useApp();
   const reactId = useId();
   const [sparks, setSparks] = useState<Record<string, number[]>>({});
   const symKey = holdings.map((h) => h.symbol).join(',');
@@ -1198,9 +1158,13 @@ function PortfolioWidget({
       for (const h of holdings) {
         const s = sparks[h.symbol];
         const q = quotes[h.symbol];
-        const px =
-          s && s.length >= 2 ? s[Math.round(f * (s.length - 1))] : (q?.price ?? h.avgPrice);
-        v += convertPrice(h.shares * px, q?.currency || 'USD').value;
+        // A missing series would otherwise make this holding look perfectly flat.
+        if (!s || s.length < 2 || !q?.currency) return [];
+        const px = s[Math.round(f * (s.length - 1))];
+        if (!Number.isFinite(px)) return [];
+        const part = convertPrice(h.shares * px, q.currency);
+        if (part.currency !== snapshot.currency || !Number.isFinite(part.value)) return [];
+        v += part.value;
       }
       out.push(v);
     }
@@ -1211,15 +1175,15 @@ function PortfolioWidget({
     () =>
       holdings
         .map((h) => ({ symbol: h.symbol, name: h.name, pct: quotes[h.symbol]?.changePercent }))
-        .filter((m): m is { symbol: string; name: string; pct: number } => m.pct != null)
+        .filter((m): m is { symbol: string; name: string; pct: number } => Number.isFinite(m.pct))
         .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
         .slice(0, 3),
     [holdings, quotes]
   );
 
   const header = (
-    <div
-      className="flex items-center gap-2.5 mb-4 cursor-pointer group select-none"
+    <button type="button"
+      className="sa-section-home flex w-full items-center gap-2.5 mb-4 cursor-pointer group select-none"
       onClick={() => navigate('/portfolio')}
     >
       <div className="p-1.5 rounded-lg bg-accent/10">
@@ -1229,12 +1193,12 @@ function PortfolioWidget({
         {t('dashboard.portfolio')}
       </h2>
       <ArrowUpRight className="w-4 h-4 text-txt-secondary group-hover:text-accent ml-auto transition-colors" />
-    </div>
+    </button>
   );
 
   if (holdings.length === 0) {
     return (
-      <div className="animate-slide-up">
+      <div className="sa-portfolio-widget animate-slide-up">
         {header}
         <div className="card p-10 text-center text-txt-secondary">
           <Wallet className="w-10 h-10 text-txt-muted/20 mx-auto mb-3" />
@@ -1248,136 +1212,16 @@ function PortfolioWidget({
   }
 
   if (!snapshot) {
-    return <div className="animate-slide-up">{header}<CurrencyBreakdown totals={totals} /></div>;
-  }
-
-  const positive = series.length >= 2 ? series[series.length - 1] >= series[0] : true;
-  const color = positive ? '#26a69a' : '#ef5350';
-  const W = 600;
-  const H = 120;
-  let linePts = '';
-  let areaPts = '';
-  if (series.length >= 2) {
-    const min = Math.min(...series);
-    const max = Math.max(...series);
-    const range = max - min || 1;
-    linePts = series
-      .map((v, i) => {
-        const x = (i / (series.length - 1)) * W;
-        const y = 4 + (1 - (v - min) / range) * (H - 8);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
-    areaPts = `0,${H} ${linePts} ${W},${H}`;
+    return <div className="sa-portfolio-widget animate-slide-up">{header}<CurrencyBreakdown totals={totals} /></div>;
   }
 
   return (
-    <div className="animate-slide-up">
+    <div className="sa-portfolio-widget animate-slide-up">
       {header}
-      <div className="card overflow-hidden">
-        {/* Stat chips */}
-        {snapshot && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-4">
-            <div>
-              <div className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold">
-                {t('dashboard.totalValueShort')}
-              </div>
-              <div className="text-lg font-bold font-mono text-txt-primary">
-                <Price value={snapshot.totalValue} currency={snapshot.currency} size={16} />
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold">
-                {t('dashboard.todayShort')}
-              </div>
-              <div
-                className={`text-sm font-mono font-semibold ${!Number.isFinite(snapshot.dayChange) ? 'text-txt-secondary' : snapshot.dayChange >= 0 ? 'text-success' : 'text-danger'}`}
-              >
-                {snapshot.dayChange >= 0 ? '+' : ''}
-                {fp(snapshot.dayChange, snapshot.currency)} {Number.isFinite(snapshot.dayChangePercent) && `(${formatQuotePercent(snapshot.dayChangePercent, locale)})`}
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold">
-                {t('dashboard.totalPnlShort')}
-              </div>
-              <div
-                className={`text-sm font-mono font-semibold ${snapshot.totalPnl >= 0 ? 'text-success' : 'text-danger'}`}
-              >
-                {snapshot.totalPnl >= 0 ? '+' : ''}
-                {fp(snapshot.totalPnl, snapshot.currency)} ({formatQuotePercent(snapshot.totalPnlPercent, locale)})
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-[1fr,240px] gap-4 p-5">
-          {/* 5d value trend */}
-          <div
-            className="min-w-0 cursor-pointer"
-            onClick={() => navigate('/portfolio')}
-            title={t('dashboard.trend5d')}
-          >
-            <div className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold mb-1.5">
-              {t('dashboard.trend5d')}
-            </div>
-            {series.length >= 2 ? (
-              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-24">
-                <defs>
-                  <linearGradient id={`pfw-fill-${reactId}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0.01" />
-                  </linearGradient>
-                  <clipPath id={`pfw-clip-${reactId}`}>
-                    <rect key={symKey} x="0" y="0" width={W} height={H} className="animate-draw-clip" />
-                  </clipPath>
-                </defs>
-                <g clipPath={`url(#pfw-clip-${reactId})`}>
-                  <polygon points={areaPts} fill={`url(#pfw-fill-${reactId})`} />
-                  <polyline
-                    points={linePts}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </g>
-              </svg>
-            ) : (
-              <div className="h-24 rounded-xl skeleton-shimmer" />
-            )}
-          </div>
-
-          {/* Top movers */}
-          <div className="min-w-0">
-            <div className="text-[10px] text-txt-muted uppercase tracking-wider font-semibold mb-1.5">
-              {t('dashboard.topMovers')}
-            </div>
-            <div className="space-y-1">
-              {movers.map((m) => (
-                <div
-                  key={m.symbol}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-dark-600/30 cursor-pointer transition-colors"
-                  onClick={() => navigate(`/stock/${m.symbol}`)}
-                >
-                  <div className="min-w-0">
-                    <span className="font-mono font-bold text-xs text-accent">{m.symbol}</span>
-                    <div className="text-[10px] text-txt-secondary truncate max-w-[120px]">{m.name}</div>
-                  </div>
-                  <span className={`shrink-0 ${m.pct >= 0 ? 'badge-success' : 'badge-danger'} text-[11px]`}>
-                    {formatQuotePercent(m.pct, locale)}
-                  </span>
-                </div>
-              ))}
-              {movers.length === 0 && (
-                <div className="text-xs text-txt-muted px-2.5 py-1.5">…</div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <PortfolioPanel snapshot={snapshot} series={series} movers={movers} locale={locale}
+        board={splitFlapEnabled} plotId={reactId}
+        onPortfolio={() => navigate('/portfolio')}
+        onSelect={symbol => navigate('/stock/' + encodeURIComponent(symbol))} />
     </div>
   );
 }

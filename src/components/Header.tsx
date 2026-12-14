@@ -24,6 +24,7 @@ import {
   CalendarClock,
 } from 'lucide-react';
 import SearchBar from './SearchBar';
+import appIcon from '../../build/icon.svg';
 import { useApp } from '../context';
 
 export default function Header() {
@@ -57,7 +58,6 @@ export default function Header() {
 
   const primaryNav = [
     { path: '/', label: t('nav.dashboard'), icon: LayoutDashboard },
-    { path: '/kurstafel', label: locale === 'de' ? 'Kurstafel' : 'Price board', icon: PanelsTopLeft },
     { path: '/screener', label: t('nav.screener'), icon: SlidersHorizontal },
     { path: '/funds', label: t('nav.funds'), icon: PiggyBank },
     { path: '/portfolio', label: t('nav.portfolio'), icon: Briefcase },
@@ -65,6 +65,7 @@ export default function Header() {
   ];
 
   const moreNav = [
+    { path: '/kurstafel', label: locale === 'de' ? 'Kurstafel' : 'Price board', icon: PanelsTopLeft },
     { path: '/news', label: t('nav.news'), icon: Newspaper },
     { path: '/upcoming', label: t('nav.upcoming'), icon: CalendarClock },
     { path: '/hotlists', label: t('nav.hotlists'), icon: Flame },
@@ -78,7 +79,7 @@ export default function Header() {
   const moreIsActive = moreNav.some((item) => location.pathname === item.path);
 
   return (
-    <header className="h-12 md:h-14 border-b flex items-center px-2 md:px-4 gap-2 xl:gap-3 shrink-0 z-40 relative"
+    <header className="sa-header h-12 md:h-14 border-b flex items-center px-2 md:px-4 gap-2 xl:gap-3 shrink-0 z-40 relative"
       style={{
         background: 'var(--glass-bg)',
         backdropFilter: 'blur(20px) saturate(180%)',
@@ -120,21 +121,16 @@ export default function Header() {
         )}
       </button>
 
-      <Link to="/" className="flex items-center gap-2 shrink-0 group" aria-label="StockAnalyzer Pro">
-        <svg width="30" height="30" viewBox="0 0 36 36" className="text-accent" aria-hidden="true">
-          <rect x="0" y="0" width="36" height="36" rx="9" fill="currentColor" />
-          <path d="M7 24V15L13 11V24ZM15 27V12L21 8V23ZM23 24V15L29 11V20Z" fill="#fff" />
-        </svg>
-        <span className="font-bold text-base hidden sm:block md:hidden lg:block tracking-tight text-txt-primary">
-          StockAnalyzer
-        </span>
+      <Link to="/" className="sa-brand" aria-label="StockAnalyzer Pro">
+        <img src={appIcon} width="32" height="32" alt="" />
+        <span>StockAnalyzer<sup>PRO</sup></span>
       </Link>
       <Link to="/kurstafel" className="md:hidden btn-ghost flex items-center gap-1 px-2 py-2 text-xs">
         <PanelsTopLeft size={16} />
         {locale === 'de' ? 'Kurstafel' : 'Price board'}
       </Link>
 
-      <nav className="hidden md:flex items-center gap-0.5 shrink-0">
+      <nav className="sa-primary hidden md:flex items-center gap-0.5 shrink-0">
         {primaryNav.map((item) => {
           const isActive = location.pathname === item.path;
           return (
@@ -238,7 +234,7 @@ export default function Header() {
         </button>
       </div>
 
-      <div className="shrink-0 text-xs text-txt-secondary hidden 2xl:flex items-center gap-1.5">
+      <div className="sa-feed shrink-0 text-xs text-txt-secondary hidden 2xl:flex items-center gap-1.5">
         <div className="live-dot" />
         {t('header.dataVia')}
       </div>

@@ -1,5 +1,5 @@
-// Keep the downloadable document offline. Only the two marked blocks are
-// generated. The fixtures and the DOM adapter live in the HTML itself.
+// Keep the downloadable document offline. Only the marked blocks are
+// generated. The fixtures and the DOM adapter live in the HTML files themselves.
 import { readFileSync, writeFileSync } from 'node:fs';
 import ts from 'typescript';
 
@@ -43,8 +43,37 @@ const modules = [
 ].map(compile).join('\n');
 const styled = replaceBlock(original, 'styles', styles);
 const next = replaceBlock(styled, 'modules', modules + '\n');
-if (process.argv.includes('--check')) {
-  if (next !== original) throw new Error('Preview out of sync. Run npm run design:sync');
-} else if (next !== original) {
-  writeFileSync(url(target), next, 'utf8');
+function updateFile(path, current, expected) {
+  if (current === expected) return;
+  if (process.argv.includes('--check')) throw new Error(path + ' out of sync. Run npm run design:sync');
+  writeFileSync(url(path), expected, 'utf8');
 }
+updateFile(target, original, next);
+
+// Share the actual portfolio, index cards, mini charts and watchlist rows with
+// the desktop dashboard. The demo shell stays independent of accounts and APIs.
+function section(source, start, end) {
+  const offset = source.indexOf(start);
+  const stop = source.indexOf(end, offset + start.length);
+  if (offset === -1 || stop === -1) throw new Error('Missing source section ' + start);
+  return source.slice(offset, stop);
+}
+const dashboardPath = 'design/Dashboard.html';
+const dashboard = read(dashboardPath);
+const base = read('src/index.css');
+const palette = section(base, '  :root {', '\n  * {').replace(/^  /gm, '');
+const ticker = section(base, '.quote-strip {', '.stock-summary {');
+const ink = section(base, '[data-theme="dark"] {\n  --accent-ink:', '.app-bg .text-accent');
+const cards = section(base, '.market-overview { container:', '@media (prefers-reduced-motion: reduce)');
+const dashboardStyles = [palette, ticker, ink, cards, read('src/components/split-flap.css'),
+  read('src/dashboard.css')].join('\n');
+const dashboardModules = [
+  'src/desk/model.ts', 'src/formatters.ts', 'src/components/flapParts.ts',
+  'src/components/QuoteSparkline.tsx', 'src/components/MarketReadouts.tsx', 'src/components/PortfolioPanel.tsx',
+].map(compile).join('\n');
+const icon = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(read('build/icon.svg'));
+const adapter = section(next, '// Minimal DOM adapter', "const root = document.getElementById('preview');");
+const script = 'const appIcon = ' + JSON.stringify(icon) + ';\n' + dashboardModules + '\n' + adapter;
+const themed = replaceBlock(dashboard, 'styles', dashboardStyles);
+const generated = replaceBlock(themed, 'modules', script);
+updateFile(dashboardPath, dashboard, generated);

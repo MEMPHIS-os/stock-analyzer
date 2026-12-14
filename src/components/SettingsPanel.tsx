@@ -349,8 +349,8 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
                 </span>
                 <span className="text-[11px] text-txt-muted leading-snug">
                   {de
-                    ? 'Klappziffern für den Ticker und den großen Detailkurs.'
-                    : 'Split-flap digits on the ticker and the large detail price.'}
+                    ? 'Klappziffern im Ticker, beim Portfolio-Gesamtwert und beim großen Detailkurs.'
+                    : 'Split-flap digits in the ticker, portfolio total and large detail price.'}
                 </span>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">

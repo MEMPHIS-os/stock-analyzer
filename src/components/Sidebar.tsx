@@ -3,8 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Star,
   Trash2,
-  TrendingUp,
-  TrendingDown,
   X,
   GripVertical,
   ChevronDown,
@@ -12,9 +10,9 @@ import {
   MoreVertical,
 } from 'lucide-react';
 import { useApp } from '../context';
-import { QuoteSparkline } from './QuoteSparkline';
+import { WatchQuote } from './MarketReadouts';
 import { fetchQuotes, fetchSparklines } from '../api';
-import { formatLevel, formatQuotePercent } from '../formatters';
+import { formatLevel } from '../formatters';
 import { usePrice } from '../hooks/usePrice';
 import type { QuoteData, WatchlistItem } from '../types';
 
@@ -166,8 +164,6 @@ function WatchlistRow({
   flash?: 'positive' | 'negative' | undefined;
   flashKey?: number;
 }) {
-  const change = quote?.regularMarketChangePercent;
-  const isPositive = change != null && change >= 0;
   const isDragging = dragIndex === globalIndex;
   const isDropTarget = dropTargetIndex === globalIndex;
 
@@ -182,7 +178,7 @@ function WatchlistRow({
       onDragOver={(e) => onDragOver(e, globalIndex)}
       onDrop={(e) => onDrop(e, globalIndex)}
       onDragEnd={onDragEnd}
-      className={`group/item flex items-center gap-1.5 px-2 py-2.5 cursor-pointer border-b transition-all duration-200 rounded-lg mx-1 ${
+      className={`sa-watch-row group/item flex items-center gap-1.5 px-2 py-2.5 cursor-pointer border-b transition-all duration-200 rounded-lg mx-1 ${
         isDragging ? 'opacity-40 border-border/10' : ''
       } ${
         isDropTarget
@@ -197,73 +193,43 @@ function WatchlistRow({
     >
       {/* Drag handle */}
       <div
-        className="shrink-0 cursor-grab active:cursor-grabbing p-0.5 opacity-0 group-hover/item:opacity-60 hover:!opacity-100 transition-opacity"
+        className="sa-grip shrink-0 cursor-grab active:cursor-grabbing p-0.5 opacity-0 group-hover/item:opacity-60 hover:!opacity-100 transition-opacity"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <GripVertical className="w-3.5 h-3.5 text-txt-muted" />
       </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono font-semibold text-sm text-txt-primary">
-            {item.symbol}
-          </span>
-          {change != null && Number.isFinite(change) && change !== 0 &&
-            (isPositive ? (
-              <TrendingUp className="w-3 h-3 text-success" />
-            ) : (
-              <TrendingDown className="w-3 h-3 text-danger" />
-            ))}
-        </div>
-        <div className="text-[11px] text-txt-secondary truncate">
-          {quote?.stale ? (locale === 'de' ? 'Gespeichert · ' : 'Cached · ') : ''}{item.name}
-        </div>
-      </div>
-      <QuoteSparkline data={sparkData} size="compact" />
-      <div key={flash ? `flash-${flashKey}` : undefined} className={`text-right shrink-0 rounded-lg px-1.5 py-0.5 ${flash ? (flash === 'positive' ? 'flash-positive' : 'flash-negative') : ''}`}>
-        {quote ? (
-          <>
-            <div className="text-xs font-mono text-txt-primary font-medium">
-              {quote.quoteType === 'INDEX' || item.symbol.startsWith('^')
-                ? formatLevel(quote.regularMarketPrice, locale)
-                : fpSidebar(quote.regularMarketPrice, quote.currency || '')}
-            </div>
-            <div
-              className={`text-[11px] font-mono font-semibold ${
-                !change ? 'text-txt-secondary' : isPositive ? 'text-success' : 'text-danger'
-              }`}
-            >
-              {formatQuotePercent(change, locale)}
-            </div>
-          </>
-        ) : (
-          <div className="text-xs text-txt-muted">...</div>
-        )}
-      </div>
+      <WatchQuote symbol={item.symbol} name={item.name} locale={locale}
+        price={!quote ? '…' : quote.quoteType === 'INDEX' || item.symbol.startsWith('^')
+          ? formatLevel(quote.regularMarketPrice, locale)
+          : fpSidebar(quote.regularMarketPrice, quote.currency || '')}
+        pct={quote?.regularMarketChangePercent} spark={sparkData} stale={quote?.stale}
+        onSelect={onNavigate} flash={flash} flashKey={flashKey} />
+      <div className="sa-watch-actions">
+        {/* Context menu trigger */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenMenu(item, e);
+          }}
+          className="opacity-0 group-hover/item:opacity-100 p-1 hover:bg-dark-600/50 rounded-lg transition-all"
+          title={locale === 'de' ? 'Gruppe zuweisen' : 'Assign group'}
+        >
+          <MoreVertical className="w-3.5 h-3.5 text-txt-secondary" />
+        </button>
 
-      {/* Context menu trigger */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenMenu(item, e);
-        }}
-        className="opacity-0 group-hover/item:opacity-100 p-1 hover:bg-dark-600/50 rounded-lg transition-all"
-        title="Gruppe zuweisen"
-      >
-        <MoreVertical className="w-3.5 h-3.5 text-txt-secondary" />
-      </button>
-
-      {/* Remove button */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove(item.symbol);
-        }}
-        className="opacity-0 group-hover/item:opacity-100 p-1 hover:bg-danger/20 rounded-lg transition-all"
-        title="Entfernen"
-      >
-        <Trash2 className="w-3.5 h-3.5 text-danger" />
-      </button>
+        {/* Remove button */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(item.symbol);
+          }}
+          className="opacity-0 group-hover/item:opacity-100 p-1 hover:bg-danger/20 rounded-lg transition-all"
+          title={locale === 'de' ? 'Entfernen' : 'Remove'}
+        >
+          <Trash2 className="w-3.5 h-3.5 text-danger" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -539,7 +505,7 @@ export default function Sidebar() {
 
   const sidebarContent = (
     <>
-      <div className="px-4 py-3.5 border-b border-border/10 flex items-center gap-2.5">
+      <div className="sa-watch-heading px-4 py-3.5 border-b border-border/10 flex items-center gap-2.5">
         <div className="relative">
           <Star className="w-4 h-4 text-warning" />
           <div className="absolute inset-0 blur-md bg-warning/20 rounded-full" />
@@ -549,13 +515,14 @@ export default function Sidebar() {
         <button
           onClick={handleAddGroup}
           className="p-1.5 hover:bg-dark-600/50 rounded-lg transition-all duration-200"
-          title="Neue Gruppe hinzufuegen"
+          title={locale === 'de' ? 'Neue Gruppe hinzufügen' : 'Add a group'}
         >
           <FolderPlus className="w-3.5 h-3.5 text-txt-secondary" />
         </button>
         {isMobile && (
           <button
             onClick={() => setSidebarOpen(false)}
+            aria-label={locale === 'de' ? 'Watchlist schließen' : 'Close watchlist'}
             className="lg:hidden p-1.5 hover:bg-dark-600/50 rounded-lg transition-all duration-200 ml-1"
           >
             <X className="w-4 h-4 text-txt-secondary" />
@@ -643,7 +610,7 @@ export default function Sidebar() {
     if (!sidebarOpen) return null;
     return (
       <aside
-        className="w-72 border-r flex flex-col shrink-0 overflow-hidden"
+        className="sa-sidebar w-72 border-r flex flex-col shrink-0 overflow-hidden"
         style={{
           background: 'var(--glass-bg)',
           backdropFilter: 'blur(16px) saturate(180%)',
@@ -667,7 +634,7 @@ export default function Sidebar() {
         />
       )}
       <aside
-        className={`fixed top-0 left-0 h-full w-72 border-r flex flex-col z-50 transform transition-transform duration-300 ease-in-out ${
+        className={`sa-sidebar fixed top-0 left-0 h-full w-72 border-r flex flex-col z-50 transform transition-transform duration-300 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{

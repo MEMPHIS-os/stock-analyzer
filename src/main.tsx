@@ -13,6 +13,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '@fontsource/jetbrains-mono/800.css';
 import './index.css';
+import './dashboard.css';
 
 // Inside the Windows 11 Electron shell the window has a native acrylic backdrop
 // (see electron/main.ts). Flag the document so index.css makes the app's base
