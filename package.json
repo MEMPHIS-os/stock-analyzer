@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "design:sync": "node design/sync-preview.mjs",
     "design:check": "node design/sync-preview.mjs --check",
+    "design:browser": "electron design/check-browser.cjs",
     "preview": "vite preview",
     "electron:build": "vite build && node node_modules/esbuild/bin/esbuild electron/main.ts --bundle --platform=node --external:electron --format=cjs --outfile=dist-electron/main.cjs && node node_modules/esbuild/bin/esbuild electron/preload.ts --bundle --platform=node --external:electron --format=cjs --outfile=dist-electron/preload.cjs && node -e \"require('fs').copyFileSync('electron/splash.html','dist-electron/splash.html')\"",
     "electron:dev": "npm run electron:build && electron .",
