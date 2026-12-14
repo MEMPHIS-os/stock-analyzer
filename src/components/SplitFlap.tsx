@@ -1,120 +1,53 @@
-import { memo, useEffect, useRef, useState } from 'react';
-
-interface FlapCharProps {
-  char: string;
-  flipDurationMs: number;
-}
-
-function FlapChar({ char, flipDurationMs }: FlapCharProps) {
-  const [current, setCurrent] = useState(char);
-  const [next, setNext] = useState<string | null>(null);
-  const [flipping, setFlipping] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (char === current) return;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setNext(char);
-    setFlipping(true);
-    timerRef.current = setTimeout(() => {
-      setCurrent(char);
-      setNext(null);
-      setFlipping(false);
-    }, flipDurationMs);
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [char, current, flipDurationMs]);
-
-  // Only digits 0-9 sit on flaps; everything else (currency symbol, comma,
-  // dot, sign, and any space variant incl. the NBSP / narrow-NBSP that
-  // Intl.NumberFormat inserts before the currency) is printed statically.
-  const isSeparator = !/[0-9]/.test(current);
-
-  // Separators (currency symbol, comma, space, sign) are printed statically
-  // between the flaps — they never flip. Render them as a plain centred glyph
-  // with no tile, no seam and no flap halves.
-  if (isSeparator) {
-    return (
-      <span className="split-flap-char split-flap-char-sep">
-        <span className="split-flap-sep-glyph">{current === ' ' ? ' ' : current}</span>
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className={`split-flap-char${flipping ? ' is-flipping' : ''}`}
-      style={{ ['--flip-duration' as string]: `${flipDurationMs}ms` }}
-    >
-      {/* Top half (static) shows the NEW char — revealed as the top flap falls away */}
-      <span className="split-flap-half split-flap-top">
-        <span className="split-flap-glyph">{next ?? current}</span>
-      </span>
-      {/* Bottom half (static) shows the OLD char — until the bottom flap covers it */}
-      <span className="split-flap-half split-flap-bottom">
-        <span className="split-flap-glyph">{current}</span>
-      </span>
-      {/* Animated flap: top->bottom flip showing old char */}
-      {flipping && next !== null && (
-        <>
-          <span className="split-flap-flap split-flap-flap-top">
-            <span className="split-flap-glyph">{current}</span>
-          </span>
-          <span className="split-flap-flap split-flap-flap-bottom">
-            <span className="split-flap-glyph">{next}</span>
-          </span>
-        </>
-      )}
-      {/* Hairline */}
-      <span className="split-flap-hinge" />
-    </span>
-  );
-}
+import { memo, useState, type CSSProperties } from 'react';
+import { flapParts } from './flapParts';
+import './split-flap.css';
 
 interface SplitFlapProps {
   value: string;
-  /** Optional minimum number of digit slots (left-padded with spaces). */
   minLength?: number;
-  /** Color tone — drives the LED glow. */
   tone?: 'neutral' | 'positive' | 'negative' | 'accent';
-  /** Render size in px (height). Width auto-scales. */
+  /** Tile height in pixels. */
   size?: number;
   flipDurationMs?: number;
   className?: string;
   ariaLabel?: string;
 }
 
-function SplitFlapBase({
-  value,
-  minLength,
-  tone = 'neutral',
-  size = 18,
-  flipDurationMs = 380,
-  className = '',
-  ariaLabel,
-}: SplitFlapProps) {
-  const padded = minLength && value.length < minLength
-    ? value.padStart(minLength, ' ')
-    : value;
-  const chars = Array.from(padded);
+const Digit = memo(function Digit({ digit }: { digit: string }) {
+  // The face always contains the latest price. Only the decorative leaves
+  // remember a previous digit. A reversal can never strand a half-turned tile.
+  const [turn, setTurn] = useState({ from: digit, to: digit });
+  if (turn.to !== digit) setTurn({ from: turn.to, to: digit });
 
   return (
-    <span
-      className={`split-flap split-flap-tone-${tone} ${className}`}
-      style={{
-        ['--flap-h' as string]: `${size}px`,
-        ['--flap-w' as string]: `${Math.round(size * 0.68)}px`,
-        ['--flap-fs' as string]: `${Math.round(size * 0.72)}px`,
-      }}
-      aria-label={ariaLabel ?? value}
-      role="text"
-    >
-      {chars.map((c, i) => (
-        <FlapChar key={i} char={c} flipDurationMs={flipDurationMs} />
-      ))}
+    <span className="sf-cell" aria-hidden="true">
+      <span className="sf-face">{digit}</span>
+      {turn.from !== digit && (
+        <span key={digit} className="sf-turn" data-from={turn.from} data-to={digit}>
+          <span className="sf-under">{turn.from}</span>
+        </span>
+      )}
     </span>
   );
-}
+});
 
-export const SplitFlap = memo(SplitFlapBase);
+export const SplitFlap = memo(function SplitFlap({
+  value, minLength = 0, tone = 'neutral', size = 18, flipDurationMs = 320,
+  className = '', ariaLabel,
+}: SplitFlapProps) {
+  const parts = flapParts(value.padStart(minLength));
+  const style = {
+    '--flap-h': Math.max(12, size) + 'px',
+    '--flip-time': Math.max(0, flipDurationMs) + 'ms',
+  } as CSSProperties;
+
+  return (
+    <span className={`split-flap split-flap-tone-${tone} ${className}`}
+      style={style} role="img" aria-label={ariaLabel ?? value}>
+      {parts.map(({ key, text, digit }) => digit
+        ? <Digit key={key} digit={text} />
+        : <span key={key} aria-hidden="true" className="sf-print">{text}</span>
+      )}
+    </span>
+  );
+});

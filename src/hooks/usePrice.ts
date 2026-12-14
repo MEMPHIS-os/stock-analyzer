@@ -12,7 +12,7 @@ export function usePrice() {
 
   const fp = useCallback(
     (price: number | undefined | null, nativeCurrency: string = 'USD'): string => {
-      if (price == null || isNaN(price)) return '—';
+      if (price == null || !Number.isFinite(price) || !/^[a-z]{3}$/i.test(nativeCurrency)) return '—';
       const { value, currency } = convertPrice(price, nativeCurrency);
       return formatPrice(value, currency, locale);
     },

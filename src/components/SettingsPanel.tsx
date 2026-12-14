@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Settings, Sun, Moon, Globe, Keyboard, RefreshCw, LayoutGrid, LayoutDashboard, Palette, Coins, Blend } from 'lucide-react';
 import { useApp, ACCENTS, type AccentColor, type GlassLevel } from '../context';
 import { SplitFlap } from './SplitFlap';
+import { formatLevel } from '../formatters';
 
 const ACCENT_LABELS_EN: Record<AccentColor, string> = {
   blue: 'Blue', green: 'Green', violet: 'Violet', amber: 'Amber',
@@ -50,17 +51,31 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
   const de = locale === 'de';
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [previewValue, setPreviewValue] = useState('123.45');
+  const [previewValue, setPreviewValue] = useState(999.98);
 
-  // Cycle the preview value while the panel is open so the user sees the flip
+  // Show a carry across the thousands separator in the selected locale.
   useEffect(() => {
-    const samples = ['123.45', '124.10', '123.88', '125.02'];
+    const samples = [999.98, 1000.04, 1000.12, 999.99];
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let i = 0;
-    const id = setInterval(() => {
-      i = (i + 1) % samples.length;
-      setPreviewValue(samples[i]);
-    }, 1500);
-    return () => clearInterval(id);
+    let timer: number | undefined;
+    function update() {
+      window.clearInterval(timer);
+      if (!motion.matches && !document.hidden) {
+        timer = window.setInterval(() => {
+          i = (i + 1) % samples.length;
+          setPreviewValue(samples[i]);
+        }, 2400);
+      }
+    }
+    update();
+    motion.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      motion.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', update);
+    };
   }, []);
 
   useEffect(() => {
@@ -101,7 +116,7 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
               {de ? 'Einstellungen' : 'Settings'}
             </h2>
           </div>
-          <button onClick={onClose} className="btn-ghost p-1.5 rounded-lg">
+          <button onClick={onClose} aria-label={de ? 'Schließen' : 'Close'} className="btn-ghost p-1.5 rounded-lg">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -313,26 +328,29 @@ export default function SettingsPanel({ onClose }: SettingsPanelProps) {
               {de ? 'Anzeigetafel-Modus' : 'Split-Flap Display'}
             </label>
             <button
+              role="switch"
+              aria-checked={splitFlapEnabled}
+              aria-label={de ? 'Klassische Anzeigetafel' : 'Classic departure board'}
               onClick={toggleSplitFlap}
-              className={`w-full flex items-center justify-between gap-3 p-3 rounded-xl border transition-all duration-200 ${
+              className={`w-full flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border transition-all duration-200 ${
                 splitFlapEnabled
                   ? 'bg-accent/10 border-accent/40 shadow-glow-sm'
                   : 'border-border/10 hover:border-border/30'
               }`}
               style={!splitFlapEnabled ? { background: 'var(--glass-bg)' } : {}}
             >
-              <div className="flex flex-col items-start gap-0.5 text-left">
+              <div className="flex flex-col flex-1 basis-44 items-start gap-0.5 text-left">
                 <span className="text-sm font-medium text-txt-primary">
                   {de ? 'Klassische Anzeigetafel' : 'Classic departure board'}
                 </span>
                 <span className="text-[11px] text-txt-muted leading-snug">
                   {de
-                    ? 'Ticker & großer Detail-Kurs blättern wie alte Flughafen-Anzeigen'
-                    : 'Ticker & large detail price flip like old airport displays'}
+                    ? 'Nur geänderte Ziffern im Ticker und im Detailkurs klappen um.'
+                    : 'Only changed digits turn on the ticker and the detail price.'}
                 </span>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">
-                <SplitFlap value={previewValue} size={20} tone="accent" />
+                <SplitFlap value={formatLevel(previewValue, locale)} size={19} tone="accent" />
                 <span
                   className={`relative inline-flex w-9 h-5 rounded-full transition-colors duration-200 ${
                     splitFlapEnabled ? 'bg-accent' : 'bg-dark-600'

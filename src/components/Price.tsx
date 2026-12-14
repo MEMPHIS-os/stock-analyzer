@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { formatLevel } from '../formatters';
 import { SplitFlap } from './SplitFlap';
 import { useApp } from '../context';
 import { usePrice } from '../hooks/usePrice';
@@ -23,6 +24,8 @@ interface PriceProps {
    * Price stays plain text so number sizing reads consistently.
    */
   board?: boolean;
+  /** Render index levels as points, independently of the display currency. */
+  points?: boolean;
 }
 
 /**
@@ -38,12 +41,13 @@ function PriceBase({
   className = '',
   flapClassName = '',
   board = false,
+  points = false,
 }: PriceProps) {
   const { fp } = usePrice();
-  const { splitFlapEnabled } = useApp();
-  const text = fp(value, currency);
+  const { splitFlapEnabled, locale } = useApp();
+  const text = points ? formatLevel(value, locale) : fp(value, currency);
 
-  if (board && splitFlapEnabled && value != null && !isNaN(value as number)) {
+  if (board && splitFlapEnabled && text !== '—') {
     return <SplitFlap value={text} size={size} tone={tone} className={flapClassName} />;
   }
 

@@ -35,10 +35,25 @@ export function formatPrice(
   currency: string = 'USD',
   locale: 'de' | 'en' = 'en',
 ): string {
-  if (value == null || isNaN(value)) return '—';
+  if (value == null || !Number.isFinite(value) || !/^[a-z]{3}$/i.test(currency)) return '—';
   const norm = normalizeCurrency(value, currency);
   const intlLocale = locale === 'de' ? 'de-DE' : 'en-US';
   return getCurrencyFormatter(norm.currency, intlLocale).format(norm.value);
+}
+
+const localizedLevels = {
+  de: new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
+
+/** Indices are quoted in points. A USD venue does not make a US index a USD holding. */
+export function formatLevel(value: number | undefined | null, locale: 'de' | 'en'): string {
+  return value == null || !Number.isFinite(value) ? '—' : localizedLevels[locale].format(value);
+}
+
+export function formatQuotePercent(value: number | undefined | null, locale: 'de' | 'en'): string {
+  if (value == null || !Number.isFinite(value)) return '—';
+  return (value > 0 ? '+' : '') + formatLevel(value === 0 ? 0 : value, locale) + '\u00a0%';
 }
 
 export function formatChange(value: number | undefined | null): string {
